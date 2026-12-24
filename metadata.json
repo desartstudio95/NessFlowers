@@ -1,0 +1,6 @@
+{
+  "name": "NessFlowes",
+  "description": "Buquês de flores em croché feitos à mão, apresentados em WebGL2 com introdução floral em espiral, fita de malha envolvente e galeria final interativa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

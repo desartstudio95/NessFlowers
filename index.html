@@ -1,0 +1,2833 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NessFlowes. Buquês de croché, feitos para durar</title>
+  <meta name="description" content="Buquês de flores em croché feitos à mão em fio de algodão, apresentados em WebGL2 com introdução floral, fita de malha envolvente e galeria final interativa." />
+  <meta property="og:title" content="NessFlowes. Buquês de croché, feitos para durar" />
+  <meta property="og:description" content="Buquês de flores em croché feitos à mão em fio de algodão. Seis buquês, abraços sem fim." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23a63c51'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%23fff3e6'/%3E%3C/svg%3E" />
+  <style>
+    @font-face {
+      font-family: 'Newsreader';
+      font-style: normal;
+      font-weight: 300 600;
+      font-display: block;
+      src: url('https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK4397yjA.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Newsreader';
+      font-style: italic;
+      font-weight: 300 600;
+      font-display: block;
+      src: url('https://fonts.gstatic.com/s/newsreader/v26/cY9CfjOCX1hbuyalUrK439vCjohC.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Instrument Sans';
+      font-style: normal;
+      font-weight: 400 700;
+      font-display: block;
+      src: url('https://fonts.gstatic.com/s/instrumentsans/v4/pxiTypc9vsFDm051Uf6KVwgkfoSxQ0GsQv8ToedPibnr0SZe1Q.woff2') format('woff2');
+    }
+
+    :root {
+      --u: 1px;
+      --bg: #f3e6cf;
+      --ink-light: #fff3e6;
+      --ink-dark: #4a2f3a;
+      --accent: #b04a60;
+      --ink: #4a2f3a;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--ink-dark);
+      font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+      font-weight: 500;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: geometricPrecision;
+      scroll-behavior: auto;
+      overflow-x: clip;
+    }
+
+    body {
+      background: var(--bg);
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+    }
+
+    button, a {
+      color: inherit;
+      font: inherit;
+      text-decoration: none;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+
+    button:focus-visible, a:focus-visible {
+      outline: 1.5px solid currentColor;
+      outline-offset: 4px;
+    }
+
+    /* Main scroll container: 2 * svh + 2900px */
+    .scrolly {
+      position: relative;
+      width: 100%;
+      height: calc(200svh + 2900px);
+      background: var(--bg);
+    }
+
+    /* Sticky stage */
+    .stage {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: 100svh;
+      overflow: clip;
+      background: var(--bg);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas#gl {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: var(--bg);
+    }
+
+    .layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      color: var(--ink);
+    }
+
+    /* Invisible cover to prevent Chrome Windows compositor lock on text exiting viewport */
+    .cover {
+      position: fixed;
+      inset: 0;
+      background: rgba(74, 47, 58, 0.004);
+      pointer-events: none;
+      will-change: transform;
+      z-index: 90;
+    }
+
+    /* Navigation (height-zero flex line centered at top 41u) */
+    .nav {
+      position: absolute;
+      top: calc(41 * var(--u));
+      left: calc(48 * var(--u));
+      right: calc(46 * var(--u));
+      height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+      color: var(--ink);
+      transition: color 0.35s ease;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      pointer-events: auto;
+      will-change: transform, opacity;
+    }
+
+    .brand {
+      font-family: 'Newsreader', Georgia, serif;
+      font-weight: 500;
+      font-size: max(22px, calc(35 * var(--u)));
+      letter-spacing: -0.02em;
+      line-height: 1;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: max(18px, calc(56 * var(--u)));
+    }
+
+    .nav-link {
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      font-size: max(13px, calc(17.4 * var(--u)));
+      font-weight: 450;
+      letter-spacing: -0.005em;
+      line-height: 1;
+      white-space: nowrap;
+      flex-shrink: 0;
+      pointer-events: auto;
+      position: relative;
+      padding: 6px 0;
+      will-change: transform, opacity;
+    }
+
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 2px;
+      height: 1px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .nav-link:hover::after {
+      transform: scaleX(1);
+    }
+
+    .nav-bag-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: max(28px, calc(34 * var(--u)));
+      height: max(32px, calc(38 * var(--u)));
+      pointer-events: auto;
+      flex-shrink: 0;
+      will-change: transform, opacity;
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .nav-bag-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .nav-bag-btn svg {
+      width: max(24px, calc(28 * var(--u)));
+      height: max(28px, calc(34 * var(--u)));
+      display: block;
+    }
+
+    .bag-count {
+      position: absolute;
+      top: 56%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      font-size: max(9px, calc(10.5 * var(--u)));
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .bag-count.has-items {
+      opacity: 1;
+    }
+
+    /* Hero Text Layer */
+    .hero-layer {
+      z-index: 20;
+      opacity: 0;
+      will-change: opacity, transform;
+    }
+
+    .hero-layer.is-away * {
+      pointer-events: none !important;
+    }
+
+    .hero-copy-block {
+      position: absolute;
+      left: calc(58 * var(--u));
+      bottom: calc(126 * var(--u));
+      text-align: left;
+      max-width: min(calc(520 * var(--u)), 86vw);
+      will-change: transform, opacity;
+    }
+
+    .eyebrow {
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      font-size: max(11px, calc(13 * var(--u)));
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      line-height: 1.2;
+      text-transform: uppercase;
+      overflow: hidden;
+    }
+
+    .eyebrow-inner {
+      display: inline-block;
+      will-change: transform, opacity;
+    }
+
+    .hero-title {
+      margin-top: calc(26 * var(--u));
+      font-family: 'Newsreader', Georgia, serif;
+      font-weight: 400;
+      font-size: calc(63.5 * var(--u));
+      line-height: 1.087;
+      letter-spacing: -0.012em;
+    }
+
+    .title-line-mask {
+      display: block;
+      overflow: hidden;
+      padding-bottom: 0.16em;
+      margin-bottom: -0.16em;
+    }
+
+    .title-line-inner {
+      display: block;
+      will-change: transform, opacity;
+    }
+
+    .title-line-italic {
+      font-style: italic;
+      font-size: 1.25em;
+      line-height: 0.93;
+      letter-spacing: -0.016em;
+    }
+
+    .hero-desc {
+      margin-top: calc(27 * var(--u));
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      font-size: max(12px, calc(19 * var(--u)));
+      font-weight: 450;
+      line-height: 1.3;
+      letter-spacing: -0.005em;
+      overflow: hidden;
+    }
+
+    .hero-desc-inner {
+      display: inline-block;
+      will-change: transform, opacity;
+    }
+
+    .hero-cta {
+      margin-top: calc(28 * var(--u));
+      display: inline-flex;
+      align-items: center;
+      gap: calc(12 * var(--u));
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      font-size: max(11px, calc(15.5 * var(--u)));
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      line-height: 1.2;
+      text-transform: uppercase;
+      pointer-events: auto;
+      padding: 6px 0;
+      will-change: transform, opacity;
+    }
+
+    .hero-cta svg {
+      width: max(18px, calc(22 * var(--u)));
+      height: max(12px, calc(14 * var(--u)));
+      transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .hero-cta:hover svg {
+      transform: translateX(4px);
+    }
+
+    /* Composition Block */
+    .composition-block {
+      position: absolute;
+      right: calc(53 * var(--u));
+      top: calc(151 * var(--u));
+      text-align: right;
+      will-change: transform, opacity;
+    }
+
+    .comp-label {
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      font-size: max(11px, calc(13 * var(--u)));
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      line-height: 1.2;
+      text-transform: uppercase;
+    }
+
+    .comp-value-mask {
+      margin-top: calc(12 * var(--u));
+      overflow: hidden;
+      padding-bottom: 0.14em;
+      margin-bottom: -0.14em;
+    }
+
+    .comp-value {
+      display: inline-block;
+      font-family: 'Newsreader', Georgia, serif;
+      font-style: italic;
+      font-weight: 400;
+      font-size: max(14px, calc(22 * var(--u)));
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+      will-change: transform, opacity;
+    }
+
+    /* Bottom Row */
+    .hero-bottom {
+      position: absolute;
+      left: calc(58 * var(--u));
+      right: calc(56 * var(--u));
+      bottom: calc(47 * var(--u));
+      height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      will-change: opacity;
+    }
+
+    .slide-counter {
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      font-size: max(12px, calc(17 * var(--u)));
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      display: flex;
+      align-items: baseline;
+      gap: 0.35em;
+      font-variant-numeric: tabular-nums;
+      will-change: transform, opacity;
+    }
+
+    .counter-current {
+      font-family: 'Newsreader', Georgia, serif;
+      font-style: italic;
+      font-weight: 600;
+      font-size: 1.42em;
+      letter-spacing: -0.01em;
+      line-height: 1;
+      display: inline-block;
+      min-width: 1.15em;
+    }
+
+    .counter-total {
+      opacity: 0.82;
+    }
+
+    .slide-arrows {
+      position: absolute;
+      left: 49.8%;
+      top: 0;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      gap: calc(6 * var(--u));
+      pointer-events: auto;
+      will-change: transform, opacity;
+    }
+
+    .arrow-btn {
+      width: max(38px, calc(51 * var(--u)));
+      height: max(36px, calc(44 * var(--u)));
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: inherit;
+      pointer-events: auto;
+    }
+
+    .arrow-btn svg {
+      width: max(22px, calc(29 * var(--u)));
+      height: max(14px, calc(18 * var(--u)));
+      display: block;
+      transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .arrow-btn.prev:hover svg {
+      transform: translateX(-4px);
+    }
+
+    .arrow-btn.next:hover svg {
+      transform: translateX(4px);
+    }
+
+    .scroll-hint {
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      font-size: max(11px, calc(14.5 * var(--u)));
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      pointer-events: auto;
+      padding: 6px 0;
+      will-change: transform, opacity;
+    }
+
+    /* Finale Text Layer */
+    .finale-layer {
+      z-index: 22;
+      color: var(--ink-dark);
+      opacity: 0;
+      will-change: opacity;
+    }
+
+    .finale-heading {
+      position: absolute;
+      left: calc(72 * var(--u));
+      top: calc(113 * var(--u));
+      font-family: 'Newsreader', Georgia, serif;
+      font-weight: 400;
+      font-size: calc(102 * var(--u));
+      line-height: 0.905;
+      letter-spacing: -0.025em;
+      color: var(--ink-dark);
+      will-change: transform, opacity;
+    }
+
+    .finale-heading .f-line-1 {
+      display: block;
+      text-transform: uppercase;
+    }
+
+    .finale-heading .f-line-2 {
+      display: block;
+      font-style: italic;
+      color: var(--accent);
+      letter-spacing: -0.02em;
+      margin-top: 0.04em;
+    }
+
+    /* Interactive Bouquet Hit Areas in Finale */
+    .finale-hits {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    .finale-hit {
+      position: absolute;
+      pointer-events: none;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+    }
+
+    .finale-hits.active .finale-hit {
+      pointer-events: auto;
+    }
+
+    .finale-tooltip {
+      position: absolute;
+      bottom: calc(28 * var(--u));
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Newsreader', Georgia, serif;
+      font-style: italic;
+      font-size: max(14px, calc(19 * var(--u)));
+      color: var(--ink-dark);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+      white-space: nowrap;
+      letter-spacing: -0.01em;
+    }
+
+    .finale-tooltip.visible {
+      opacity: 0.85;
+    }
+
+    /* Intro wordmark overlay (synced with intro FBO) */
+    .intro-wordmark {
+      position: absolute;
+      left: 50%;
+      top: 78%;
+      transform: translate(-50%, -50%);
+      font-family: 'Newsreader', Georgia, serif;
+      font-weight: 500;
+      font-size: max(30px, calc(46 * var(--u)));
+      letter-spacing: -0.02em;
+      color: var(--ink-dark);
+      z-index: 40;
+      pointer-events: none;
+      white-space: nowrap;
+      will-change: opacity, transform;
+    }
+
+    /* Subtle Atelier Bag / Custom Bouquet Drawer (hidden until clicked) */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(74, 47, 58, 0.26);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      z-index: 120;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100svh;
+      width: min(440px, 100vw);
+      background: #f3e6cf;
+      color: #4a2f3a;
+      z-index: 130;
+      transform: translateX(100%);
+      transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      padding: 36px 32px 32px;
+      border-left: 1px solid rgba(74, 47, 58, 0.14);
+      overflow-y: auto;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-bottom: 20px;
+      border-bottom: 1px solid rgba(74, 47, 58, 0.14);
+    }
+
+    .drawer-title {
+      font-family: 'Newsreader', Georgia, serif;
+      font-weight: 400;
+      font-size: 32px;
+      letter-spacing: -0.02em;
+    }
+
+    .drawer-title em {
+      font-style: italic;
+      color: #b04a60;
+    }
+
+    .drawer-close {
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-weight: 600;
+      padding: 6px 0;
+    }
+
+    .drawer-tabs {
+      display: flex;
+      gap: 24px;
+      margin-top: 20px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid rgba(74, 47, 58, 0.1);
+    }
+
+    .drawer-tab {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-weight: 500;
+      padding-bottom: 12px;
+      opacity: 0.55;
+      border-bottom: 1.5px solid transparent;
+      margin-bottom: -1px;
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .drawer-tab.active {
+      opacity: 1;
+      border-color: #4a2f3a;
+    }
+
+    .drawer-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .drawer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(74, 47, 58, 0.1);
+    }
+
+    .drawer-item-info {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .drawer-thumb {
+      width: 52px;
+      height: 65px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .drawer-item-name {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    .drawer-item-meta {
+      font-size: 12.5px;
+      opacity: 0.72;
+      margin-top: 4px;
+    }
+
+    .drawer-action-btn {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 8px 12px;
+      border: 1px solid rgba(74, 47, 58, 0.28);
+      white-space: nowrap;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .drawer-action-btn:hover {
+      background: #4a2f3a;
+      color: #fff3e6;
+    }
+
+    .drawer-empty {
+      font-family: 'Newsreader', Georgia, serif;
+      font-style: italic;
+      font-size: 20px;
+      opacity: 0.7;
+      padding: 36px 0;
+    }
+
+    .drawer-footer {
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(74, 47, 58, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .drawer-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 14px;
+    }
+
+    .drawer-summary strong {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 24px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .drawer-primary {
+      width: 100%;
+      padding: 14px 20px;
+      background: #4a2f3a;
+      color: #fff3e6;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      transition: background 0.2s ease;
+    }
+
+    .drawer-primary:hover {
+      background: #b04a60;
+    }
+
+    .drawer-note {
+      font-size: 12px;
+      opacity: 0.72;
+      line-height: 1.4;
+      font-style: italic;
+      font-family: 'Newsreader', Georgia, serif;
+    }
+
+    /* Portrait adjustments */
+    @media (max-aspect-ratio: 9/10) {
+      .nav {
+        top: calc(28 * var(--u));
+        left: calc(20 * var(--u));
+        right: calc(18 * var(--u));
+      }
+      .nav-link {
+        display: none;
+      }
+      .nav-link.keep-mobile {
+        display: inline-block;
+      }
+      .hero-copy-block {
+        left: calc(24 * var(--u));
+        bottom: calc(96 * var(--u));
+        max-width: calc(342 * var(--u));
+      }
+      .hero-title {
+        font-size: calc(44 * var(--u));
+      }
+      .composition-block {
+        right: calc(22 * var(--u));
+        top: calc(82 * var(--u));
+      }
+      .hero-bottom {
+        left: calc(24 * var(--u));
+        right: calc(22 * var(--u));
+        bottom: calc(32 * var(--u));
+      }
+      .scroll-hint {
+        display: none;
+      }
+      .finale-heading {
+        left: calc(24 * var(--u));
+        top: calc(84 * var(--u));
+        font-size: calc(44 * var(--u));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .arrow-btn svg,
+      .hero-cta svg,
+      .nav-link::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="scrolly" id="scrolly">
+    <section class="stage" id="stage" aria-label="NessFlowes — Coleção de buquês em croché">
+      <canvas id="gl"></canvas>
+
+      <!-- Intro Wordmark -->
+      <div class="intro-wordmark" id="introWordmark">NessFlowes</div>
+
+      <!-- Shared Navigation -->
+      <nav class="nav" id="nav" aria-label="Navegação principal">
+        <div class="nav-left" id="navLeft">
+          <a href="#topo" class="brand" id="navBrand">NessFlowes</a>
+        </div>
+        <div class="nav-right">
+          <button type="button" class="nav-link" id="navBouquets">Buquês</button>
+          <button type="button" class="nav-link" id="navYarn">Os nossos fios</button>
+          <button type="button" class="nav-link keep-mobile" id="navBuild">Cria o teu buquê</button>
+          <button type="button" class="nav-bag-btn" id="navBag" aria-label="Abrir saco de compras">
+            <svg viewBox="0 0 28 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 10.5h18l1.6 20H3.4L5 10.5Z" />
+              <path d="M9.6 10.5V8a4.4 4.4 0 0 1 8.8 0v2.5" />
+            </svg>
+            <span class="bag-count" id="bagCount">0</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Hero Text Layer -->
+      <div class="layer hero-layer" id="heroLayer">
+        <div class="hero-copy-block" id="heroCopyBlock">
+          <div class="eyebrow">
+            <span class="eyebrow-inner" id="heroEyebrow">01 - ROSAS EM CROCHÉ</span>
+          </div>
+          <h1 class="hero-title" id="heroTitle">
+            <span class="title-line-mask"><span class="title-line-inner" id="titleL1">FEITAS</span></span>
+            <span class="title-line-mask"><span class="title-line-inner" id="titleL2">PARA</span></span>
+            <span class="title-line-mask"><span class="title-line-inner title-line-italic" id="titleL3">durar.</span></span>
+          </h1>
+          <p class="hero-desc">
+            <span class="hero-desc-inner" id="heroDesc">Um buquê que nunca precisa de água.</span>
+          </p>
+          <button type="button" class="hero-cta" id="heroCta">
+            <span>VER A COLEÇÃO</span>
+            <svg viewBox="0 0 22 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M1 7h19" />
+              <path d="M14 1.5L20 7l-6 5.5" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="composition-block" id="compBlock">
+          <div class="comp-label">COMPOSIÇÃO</div>
+          <div class="comp-value-mask">
+            <span class="comp-value" id="heroComp">Nove rosas em fio de algodão</span>
+          </div>
+        </div>
+
+        <div class="hero-bottom" id="heroBottom">
+          <div class="slide-counter" id="slideCounter">
+            <span class="counter-current" id="counterCurrent">01</span>
+            <span class="counter-total">/&nbsp;&nbsp;06</span>
+          </div>
+
+          <div class="slide-arrows" id="slideArrows">
+            <button type="button" class="arrow-btn prev" id="btnPrev" aria-label="Buquê anterior">
+              <svg viewBox="0 0 29 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M27.5 9H2" />
+                <path d="M9 2L2 9l7 7" />
+              </svg>
+            </button>
+            <button type="button" class="arrow-btn next" id="btnNext" aria-label="Próximo buquê">
+              <svg viewBox="0 0 29 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1.5 9H27" />
+                <path d="M20 2l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+
+          <button type="button" class="scroll-hint" id="scrollHint">DESLIZA PARA REUNIR</button>
+        </div>
+      </div>
+
+      <!-- Finale Text Layer -->
+      <div class="layer finale-layer" id="finaleLayer">
+        <h2 class="finale-heading" id="finaleHeading1">
+          <span class="f-line-1">SEIS BUQUÊS.</span>
+          <span class="f-line-2">Abraços sem fim.</span>
+        </h2>
+        <h2 class="finale-heading" id="finaleHeading2" style="opacity:0;">
+          <span class="f-line-1">NUNCA MURCHAM.</span>
+          <span class="f-line-2">Sempre teus.</span>
+        </h2>
+        <div class="finale-tooltip" id="finaleTooltip"></div>
+      </div>
+
+      <!-- Accessible Hit Targets for Finale Bouquets -->
+      <div class="finale-hits" id="finaleHits" aria-hidden="true"></div>
+    </section>
+  </main>
+
+  <!-- Invisible compositor cover layer (Windows Chrome fix) -->
+  <div class="cover" aria-hidden="true"></div>
+
+  <!-- Minimal On-Demand Drawer (Cria o teu buquê / Saco) -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer" aria-label="Atelier e saco de compras" aria-hidden="true">
+    <div class="drawer-header">
+      <h2 class="drawer-title" id="drawerTitle">Cria o teu <em>buquê.</em></h2>
+      <button type="button" class="drawer-close" id="drawerClose">Fechar</button>
+    </div>
+    <div class="drawer-tabs">
+      <button type="button" class="drawer-tab active" id="tabCatalog">Coleção (06)</button>
+      <button type="button" class="drawer-tab" id="tabBag">Saco (<span id="tabBagCount">0</span>)</button>
+    </div>
+    <div class="drawer-list" id="drawerList"></div>
+    <div class="drawer-footer" id="drawerFooter"></div>
+  </aside>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ---------------------------------------------------------------
+         1. Exact Asset URLs & Slide Definitions
+      --------------------------------------------------------------- */
+      const ASSET_URLS = {
+        rose: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261223_064049_421649b1-a9ad-4cfa-a2c7-94474fb7b47e.png&w=1100&q=85',
+        tulip: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261223_064049_c542117f-f914-430e-9d66-11600656d5b5.png&w=1100&q=85',
+        daisy: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261223_064049_1c513949-f2c8-4fa0-9a41-434263dfff57.png&w=1100&q=85',
+        lavender: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261223_064050_33fee120-0ace-4779-87b0-54b09fe7222e.png&w=1100&q=85',
+        sunflower: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261223_064053_f629d2e0-9eb5-4076-8485-8118281f1414.png&w=1100&q=85',
+        bluebell: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261223_064052_72fc4098-edd5-480d-a1ca-a060ea8e29c0.png&w=1100&q=85',
+        petals: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261223_064051_54b177d1-366b-41a8-ba7b-2d6ddfffe44f.png&w=1600&q=85',
+        big: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261223_064051_f03bcdcf-77ec-44fe-b959-6f65a074b8d6.png&w=1600&q=85',
+        knit: 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261223_064051_59d0524d-6ae6-4775-b419-e06b74199218.png&w=512&q=85'
+      };
+
+      const SLIDES = [
+        {
+          key: 'rose',
+          num: '01',
+          giant: 'Rosas',
+          eyebrow: '01 - ROSAS EM CROCHÉ',
+          title: ['FEITAS', 'PARA', 'durar.'],
+          desc: 'Um buquê que nunca precisa de água.',
+          comp: 'Nove rosas em fio de algodão',
+          bg: '#a63c51',
+          dark: true,
+          ribbon: '#c02a4e',
+          cells: [0, 1, 2, 3],
+          bow: [0.492, 0.69],
+          price: 48
+        },
+        {
+          key: 'tulip',
+          num: '02',
+          giant: 'Tulipas',
+          eyebrow: '02 - TULIPAS EM CROCHÉ',
+          title: ['PRIMAVERA', 'O ANO', 'inteiro.'],
+          desc: 'Flores suaves que se abrem todos os dias.',
+          comp: 'Cinco tulipas em fio de algodão',
+          bg: '#f7d3d2',
+          dark: false,
+          ribbon: '#ec8fa4',
+          cells: [4, 5, 4, 2],
+          bow: [0.508, 0.685],
+          price: 42
+        },
+        {
+          key: 'daisy',
+          num: '03',
+          giant: 'Margaridas',
+          eyebrow: '03 - MARGARIDAS EM CROCHÉ',
+          title: ['UM DOMINGO', 'EM CADA', 'ponto.'],
+          desc: 'Cinco margaridas para manhãs tranquilas.',
+          comp: 'Cinco margaridas em fio de algodão',
+          bg: '#f3e6cf',
+          dark: false,
+          ribbon: '#aebb90',
+          cells: [6, 7, 6, 7],
+          bow: [0.484, 0.69],
+          price: 38
+        },
+        {
+          key: 'lavender',
+          num: '04',
+          giant: 'Lavanda',
+          eyebrow: '04 - LAVANDA EM CROCHÉ',
+          title: ['UM MOMENTO', 'DE', 'calma.'],
+          desc: 'Um violeta tranquilo, feito à mão.',
+          comp: 'Hastes altas em fio de algodão',
+          bg: '#7568a2',
+          dark: true,
+          ribbon: '#c4aef0',
+          cells: [8, 9, 8, 9],
+          bow: [0.497, 0.705],
+          price: 40
+        },
+        {
+          key: 'sunflower',
+          num: '05',
+          giant: 'Girassóis',
+          eyebrow: '05 - GIRASSÓIS EM CROCHÉ',
+          title: ['LUZ', 'EM TODO', 'inverno.'],
+          desc: 'Três sóis para uma janela especial.',
+          comp: 'Três flores em fio de algodão',
+          bg: '#f0d9a0',
+          dark: false,
+          ribbon: '#e3a433',
+          cells: [10, 10, 10, 10],
+          bow: [0.507, 0.695],
+          price: 44
+        },
+        {
+          key: 'bluebell',
+          num: '06',
+          giant: 'Campainhas-azuis',
+          eyebrow: '06 - CAMPANINHAS-AZUIS EM CROCHÉ',
+          title: ['UM BOSQUE', 'EM', 'azul.'],
+          desc: 'Pequenas flores de um caminho sombreado.',
+          comp: 'Oito flores em fio de algodão',
+          bg: '#c5cfea',
+          dark: false,
+          ribbon: '#6a92e0',
+          cells: [11, 11, 11, 11],
+          bow: [0.43, 0.69],
+          price: 46
+        }
+      ];
+
+      const INK_LIGHT = [1.0, 0.95294, 0.90196]; // #fff3e6
+      const INK_DARK  = [0.2902, 0.1843, 0.2275]; // #4a2f3a
+      const BG_CREAM  = [0.95294, 0.90196, 0.81176]; // #f3e6cf
+
+      function hexToRgb(hex) {
+        const n = parseInt(hex.slice(1), 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      SLIDES.forEach((s) => {
+        s.bgRgb = hexToRgb(s.bg);
+        s.ribbonRgb = hexToRgb(s.ribbon);
+        s.textRgb = s.dark ? INK_LIGHT : INK_DARK;
+      });
+
+      /* ---------------------------------------------------------------
+         2. Easing Functions & Deterministic PRNG
+      --------------------------------------------------------------- */
+      const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+      const mix = (a, b, t) => a + (b - a) * t;
+      const mix3 = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+      const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+      const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+      const out3 = (t) => { t = clamp(t, 0, 1); const f = 1 - t; return 1 - f * f * f; };
+      const out5 = (t) => { t = clamp(t, 0, 1); const f = 1 - t; return 1 - f * f * f * f * f; };
+      const in2 = (t) => { t = clamp(t, 0, 1); return t * t; };
+      const glide = (t) => { t = clamp(t, 0, 1); const f = 1 - Math.pow(t, 1.6); return 1 - f * f * f; };
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0; a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      /* ---------------------------------------------------------------
+         3. Resting Petals Data (5 per slide, exact brief spec)
+      --------------------------------------------------------------- */
+      const BASE_REST_PETALS = [
+        { x: 0.111, y: 0.222, size: 58 * 1.32, front: false },
+        { x: 0.247, y: 0.548, size: 62 * 1.32, front: false },
+        { x: 0.826, y: 0.522, size: 64 * 1.32, front: false },
+        { x: 0.702, y: 0.845, size: 60 * 1.32, front: false },
+        { x: 0.915, y: 0.735, size: 44 * 1.32, front: true }
+      ];
+
+      SLIDES.forEach((s, si) => {
+        const rand = mulberry32(9012 + si * 733);
+        const mirroredSlide = (si === 1 || si === 3 || si === 5);
+        s.petals = BASE_REST_PETALS.map((bp, pi) => {
+          let bx = bp.x;
+          let by = bp.y;
+          if (si >= 1 && pi === 1) {
+            bx = 0.262;
+            by = 0.375;
+          }
+          if (mirroredSlide && (pi === 0 || pi === 2 || pi === 3)) {
+            bx = mix(bx, 1.0 - bx, 0.35);
+          }
+          bx += (rand() - 0.5) * 0.03; // ±1.5%
+          by += (rand() - 0.5) * 0.05; // ±2.5%
+          return {
+            bx,
+            by,
+            size: bp.size,
+            front: bp.front,
+            blur: pi === 4 ? 1.0 : 0.0,
+            cell: s.cells[pi % s.cells.length],
+            rx: (rand() - 0.5) * 0.55,
+            ry: (rand() - 0.5) * 0.55,
+            rz: rand() * Math.PI * 2,
+            bend: 0.14 + rand() * 0.18,
+            phase: rand() * Math.PI * 2,
+            speed: 0.29 + rand() * 0.07,
+            tiltAmp: 0.12 + rand() * 0.12
+          };
+        });
+      });
+
+      /* ---------------------------------------------------------------
+         4. Intro Rose Spiral & Loose Petals Data (exact brief spec)
+      --------------------------------------------------------------- */
+      const introRand = mulberry32(20261223);
+      const GOLDEN_ANGLE = 2.4;
+      const INTRO_SPIRAL = [];
+
+      // 7 small heart petals
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + 0.15;
+        INTRO_SPIRAL.push({
+          angle: a,
+          normR: i / 46,
+          lenFactor: 0.22 + (i / 7) * 0.10,
+          widFactor: 0.22 + (i / 7) * 0.08,
+          cell: 0,
+          openDelay: (i / 7) * 0.12,
+          baseTilt: 0.92,
+          targetTilt: 0.45,
+          bend: 0.38,
+          isHeart: true,
+          zOrder: i
+        });
+      }
+
+      // 46 golden-angle spiral petals
+      for (let i = 0; i < 46; i++) {
+        const f = i / 45;
+        const cell = f < 0.24 ? 0 : f < 0.52 ? 1 : f < 0.78 ? 2 : 3;
+        INTRO_SPIRAL.push({
+          angle: i * GOLDEN_ANGLE,
+          normR: f,
+          lenFactor: mix(0.36, 1.18, Math.pow(f, 0.88)),
+          widFactor: mix(0.34, 0.96, Math.pow(f, 0.82)),
+          cell,
+          openDelay: f * 0.58,
+          baseTilt: mix(0.86, 0.32, f),
+          targetTilt: mix(0.34, 0.04, f),
+          bend: mix(0.36, 0.14, f),
+          isHeart: false,
+          zOrder: 10 + i
+        });
+      }
+
+      // 17 loose flying petals
+      const INTRO_LOOSE = [];
+      for (let i = 0; i < 17; i++) {
+        const a = (i / 17) * Math.PI * 2 + (introRand() - 0.5) * 0.22;
+        INTRO_LOOSE.push({
+          angle: a,
+          speed: 1.0 + introRand() * 0.38,
+          size: 0.17 + introRand() * 0.10,
+          cell: Math.floor(introRand() * 4),
+          rx0: (introRand() - 0.5) * 0.6,
+          ry0: (introRand() - 0.5) * 0.6,
+          rz0: a + (introRand() - 0.5) * 0.7,
+          spinX: (introRand() - 0.5) * 2.2,
+          spinY: (introRand() - 0.5) * 2.2,
+          spinZ: (introRand() - 0.5) * 3.0,
+          bend: 0.18 + introRand() * 0.22
+        });
+      }
+
+      /* ---------------------------------------------------------------
+         5. DOM References & State
+      --------------------------------------------------------------- */
+      const scrollyEl = document.getElementById('scrolly');
+      const stageEl = document.getElementById('stage');
+      const canvas = document.getElementById('gl');
+      const introWordmarkEl = document.getElementById('introWordmark');
+      const navEl = document.getElementById('nav');
+      const navLeftEl = document.getElementById('navLeft');
+      const navBouquetsEl = document.getElementById('navBouquets');
+      const navYarnEl = document.getElementById('navYarn');
+      const navBuildEl = document.getElementById('navBuild');
+      const navBagEl = document.getElementById('navBag');
+      const bagCountEl = document.getElementById('bagCount');
+      const heroLayerEl = document.getElementById('heroLayer');
+      const heroCopyBlockEl = document.getElementById('heroCopyBlock');
+      const heroEyebrowEl = document.getElementById('heroEyebrow');
+      const titleL1El = document.getElementById('titleL1');
+      const titleL2El = document.getElementById('titleL2');
+      const titleL3El = document.getElementById('titleL3');
+      const heroDescEl = document.getElementById('heroDesc');
+      const heroCtaEl = document.getElementById('heroCta');
+      const compBlockEl = document.getElementById('compBlock');
+      const heroCompEl = document.getElementById('heroComp');
+      const heroBottomEl = document.getElementById('heroBottom');
+      const counterCurrentEl = document.getElementById('counterCurrent');
+      const slideCounterEl = document.getElementById('slideCounter');
+      const slideArrowsEl = document.getElementById('slideArrows');
+      const scrollHintEl = document.getElementById('scrollHint');
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const finaleLayerEl = document.getElementById('finaleLayer');
+      const finaleHeading1El = document.getElementById('finaleHeading1');
+      const finaleHeading2El = document.getElementById('finaleHeading2');
+      const finaleHitsEl = document.getElementById('finaleHits');
+      const finaleTooltipEl = document.getElementById('finaleTooltip');
+
+      let W = 0, H = 0, u = 1, isPortrait = false;
+      let dpr = 1, quality = 1.0, canvasW = 1, canvasH = 1;
+      let currentSlide = 0;
+      let prevSlide = 0;
+      let transActive = false;
+      let transStart = 0;
+      let transDir = 1;
+      const TRANS_DUR = 1.48;
+      const AUTO_DELAY = 5.4;
+      let lastAutoTime = 0;
+      let introStartTime = -1;
+      let introDone = false;
+      const INTRO_DUR = 2.7;
+      let ready = false;
+      let scrollProgress = 0;
+      let hoveredFinaleIdx = -1;
+      const frameTimes = [];
+      let lastFrameNow = performance.now();
+      let reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const bag = new Map();
+
+      /* Create finale hit buttons */
+      const hitButtons = SLIDES.map((s, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'finale-hit';
+        b.setAttribute('aria-label', `${s.giant} — ver buquê`);
+        b.addEventListener('mouseenter', () => {
+          hoveredFinaleIdx = idx;
+          finaleTooltipEl.textContent = `${s.giant} · ${s.comp}`;
+          finaleTooltipEl.classList.add('visible');
+        });
+        b.addEventListener('mouseleave', () => {
+          if (hoveredFinaleIdx === idx) hoveredFinaleIdx = -1;
+          finaleTooltipEl.classList.remove('visible');
+        });
+        b.addEventListener('click', () => {
+          goToSlide(idx, idx > currentSlide ? 1 : -1, true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        finaleHitsEl.appendChild(b);
+        return b;
+      });
+
+      /* ---------------------------------------------------------------
+         6. WebGL2 Context & Shaders
+      --------------------------------------------------------------- */
+      const gl = canvas.getContext('webgl2', {
+        antialias: false,
+        alpha: false,
+        depth: false,
+        stencil: false,
+        powerPreference: 'high-performance',
+        premultipliedAlpha: true
+      });
+
+      if (!gl) {
+        stageEl.style.background = '#f3e6cf';
+        return;
+      }
+
+      function compileShader(type, src) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          console.error('Shader error:', gl.getShaderInfoLog(sh));
+          return null;
+        }
+        return sh;
+      }
+
+      function createProgram(vsSrc, fsSrc) {
+        const p = gl.createProgram();
+        const vs = compileShader(gl.VERTEX_SHADER, vsSrc);
+        const fs = compileShader(gl.FRAGMENT_SHADER, fsSrc);
+        gl.attachShader(p, vs);
+        gl.attachShader(p, fs);
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+          console.error('Link error:', gl.getProgramInfoLog(p));
+          return null;
+        }
+        return p;
+      }
+
+      /* Fullscreen Quad Buffer */
+      const fsQuadVao = gl.createVertexArray();
+      gl.bindVertexArray(fsQuadVao);
+      const fsQuadBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, fsQuadBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+        0, 0,  1, 0,  0, 1,
+        0, 1,  1, 0,  1, 1
+      ]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+      /* Shader 1: Background + Vignette + Half-level Dither */
+      const bgProg = createProgram(
+        `#version 300 es
+        layout(location=0) in vec2 aPos;
+        out vec2 vUv;
+        void main() {
+          vUv = aPos;
+          gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0);
+        }`,
+        `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        uniform vec3 uColor;
+        uniform float uDark;
+        uniform vec2 uRes;
+        out vec4 outColor;
+        float hash(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+        void main() {
+          vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
+          vec2 d = (uv - vec2(0.50, 0.42)) * vec2(uRes.x / max(uRes.y, 1.0) * 0.78, 1.05);
+          float dist = clamp(length(d) * 1.18, 0.0, 1.35);
+          float vigStrength = mix(0.34, 1.0, uDark);
+          float centerBoost = 0.03 * vigStrength * max(0.0, 1.0 - dist * 1.4);
+          float edgeDark = 0.11 * vigStrength * smoothstep(0.18, 1.25, dist);
+          vec3 col = uColor * (1.0 + centerBoost - edgeDark);
+          float dither = (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+          outColor = vec4(clamp(col + dither, 0.0, 1.0), 1.0);
+        }`
+      );
+      const bgU = {
+        color: gl.getUniformLocation(bgProg, 'uColor'),
+        dark: gl.getUniformLocation(bgProg, 'uDark'),
+        res: gl.getUniformLocation(bgProg, 'uRes')
+      };
+
+      /* Shader 2: Soft Ground Shadow Ellipse */
+      const shadowProg = createProgram(
+        `#version 300 es
+        layout(location=0) in vec2 aPos;
+        uniform vec2 uRes;
+        uniform vec2 uCenter;
+        uniform vec2 uRadii;
+        out vec2 vLocal;
+        void main() {
+          vLocal = aPos * 2.0 - 1.0;
+          vec2 px = uCenter + vLocal * uRadii;
+          vec2 ndc = (px / uRes) * 2.0 - 1.0;
+          gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
+        }`,
+        `#version 300 es
+        precision highp float;
+        in vec2 vLocal;
+        uniform vec3 uColor;
+        uniform float uAlpha;
+        out vec4 outColor;
+        void main() {
+          float d = length(vLocal);
+          if (d >= 1.0) discard;
+          float a = pow(1.0 - d, 1.7) * uAlpha;
+          outColor = vec4(uColor * a, a);
+        }`
+      );
+      const shadowU = {
+        res: gl.getUniformLocation(shadowProg, 'uRes'),
+        center: gl.getUniformLocation(shadowProg, 'uCenter'),
+        radii: gl.getUniformLocation(shadowProg, 'uRadii'),
+        color: gl.getUniformLocation(shadowProg, 'uColor'),
+        alpha: gl.getUniformLocation(shadowProg, 'uAlpha')
+      };
+
+      /* Shader 3: Textured Quad (Bouquets pivoted at bow, Giant Words, Intro FBO) */
+      const quadProg = createProgram(
+        `#version 300 es
+        layout(location=0) in vec2 aPos;
+        uniform vec2 uRes;
+        uniform vec2 uPivotPx;
+        uniform vec2 uSize;
+        uniform vec2 uPivotNorm;
+        uniform float uRot;
+        uniform float uFlipY;
+        out vec2 vUv;
+        void main() {
+          vUv = vec2(aPos.x, mix(aPos.y, 1.0 - aPos.y, uFlipY));
+          vec2 local = (aPos - uPivotNorm) * uSize;
+          float c = cos(uRot);
+          float s = sin(uRot);
+          vec2 r = vec2(local.x * c - local.y * s, local.x * s + local.y * c);
+          vec2 px = uPivotPx + r;
+          vec2 ndc = (px / uRes) * 2.0 - 1.0;
+          gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
+        }`,
+        `#version 300 es
+        precision highp float;
+        in vec2 vUv;
+        uniform sampler2D uTex;
+        uniform float uAlpha;
+        uniform vec3 uTint;
+        uniform float uUseTint;
+        uniform float uClipX;
+        uniform float uClipDir;
+        out vec4 outColor;
+        void main() {
+          if (uClipDir > 0.5 && vUv.x > uClipX) discard;
+          if (uClipDir < -0.5 && vUv.x < uClipX) discard;
+          vec4 c = texture(uTex, vUv);
+          float a = c.a * uAlpha;
+          if (a <= 0.001) discard;
+          if (uUseTint > 0.5) {
+            outColor = vec4(uTint * a, a);
+          } else {
+            outColor = vec4(c.rgb * uAlpha, a);
+          }
+        }`
+      );
+      const quadU = {
+        res: gl.getUniformLocation(quadProg, 'uRes'),
+        pivotPx: gl.getUniformLocation(quadProg, 'uPivotPx'),
+        size: gl.getUniformLocation(quadProg, 'uSize'),
+        pivotNorm: gl.getUniformLocation(quadProg, 'uPivotNorm'),
+        rot: gl.getUniformLocation(quadProg, 'uRot'),
+        flipY: gl.getUniformLocation(quadProg, 'uFlipY'),
+        tex: gl.getUniformLocation(quadProg, 'uTex'),
+        alpha: gl.getUniformLocation(quadProg, 'uAlpha'),
+        tint: gl.getUniformLocation(quadProg, 'uTint'),
+        useTint: gl.getUniformLocation(quadProg, 'uUseTint'),
+        clipX: gl.getUniformLocation(quadProg, 'uClipX'),
+        clipDir: gl.getUniformLocation(quadProg, 'uClipDir')
+      };
+
+      /* Shader 4: Instanced Curved 3D Petals (8x8 grid, single draw call) */
+      const GRID_N = 8;
+      const petalVerts = [];
+      for (let iy = 0; iy < GRID_N; iy++) {
+        for (let ix = 0; ix < GRID_N; ix++) {
+          const u0 = ix / GRID_N, u1 = (ix + 1) / GRID_N;
+          const v0 = iy / GRID_N, v1 = (iy + 1) / GRID_N;
+          petalVerts.push(u0, v0, u1, v0, u0, v1, u0, v1, u1, v0, u1, v1);
+        }
+      }
+      const PETAL_VERT_COUNT = petalVerts.length / 2;
+      const MAX_PETALS = 128;
+      // 16 floats per instance:
+      // 0..2: cx, cy, z
+      // 3..4: w, h
+      // 5..7: rx, ry, rz
+      // 8: bend
+      // 9: alpha
+      // 10: cell
+      // 11: blur
+      // 12: pivotY (0.5 center, 1.0 bottom base hinge)
+      // 13: baseShade (0 = none, >0 = darker base for rose)
+      // 14: extraX (unused / reserved for slight shear)
+      // 15: flipX
+      const STRIDE_FLOATS = 16;
+      const instanceData = new Float32Array(MAX_PETALS * STRIDE_FLOATS);
+
+      const petalVao = gl.createVertexArray();
+      gl.bindVertexArray(petalVao);
+      const petalMeshBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, petalMeshBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(petalVerts), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+      const petalInstBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, petalInstBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, instanceData.byteLength, gl.DYNAMIC_DRAW);
+
+      const instAttrs = [
+        [1, 3, 0],  // aPos
+        [2, 2, 3],  // aSize
+        [3, 3, 5],  // aRot
+        [4, 4, 8],  // aParams (bend, alpha, cell, blur)
+        [5, 4, 12]  // aExtra (pivotY, baseShade, shear, flipX)
+      ];
+      for (const [loc, sz, off] of instAttrs) {
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, sz, gl.FLOAT, false, STRIDE_FLOATS * 4, off * 4);
+        gl.vertexAttribDivisor(loc, 1);
+      }
+
+      const petalProg = createProgram(
+        `#version 300 es
+        layout(location=0) in vec2 aUv;
+        layout(location=1) in vec3 aPos;
+        layout(location=2) in vec2 aSize;
+        layout(location=3) in vec3 aRot;
+        layout(location=4) in vec4 aParams;
+        layout(location=5) in vec4 aExtra;
+
+        uniform vec2 uRes;
+        uniform vec2 uGrid;
+        uniform float uUnit;
+
+        out vec2 vTexUv;
+        out vec2 vLocalUv;
+        out float vAlpha;
+        out float vLight;
+        out float vBlur;
+        out float vBaseShade;
+
+        void main() {
+          float bend = aParams.x;
+          float pivotY = aExtra.x;
+          vLocalUv = aUv;
+          vAlpha = aParams.y;
+          vBlur = aParams.w;
+          vBaseShade = aExtra.y;
+
+          // Atlas cell UV with subtle inset to prevent edge bleeding
+          float cols = uGrid.x;
+          float rows = uGrid.y;
+          float cell = aParams.z;
+          float col = mod(cell, cols);
+          float row = floor(cell / cols);
+          vec2 cellUv = vec2(mix(aUv.x, 1.0 - aUv.x, aExtra.w), aUv.y);
+          vec2 pad = vec2(0.008, 0.008);
+          vTexUv = (vec2(col, row) + mix(pad, 1.0 - pad, cellUv)) / uGrid;
+
+          // Local curved 3D surface
+          vec2 centered = aUv - vec2(0.5, pivotY);
+          float px = centered.x * aSize.x;
+          float py = centered.y * aSize.y;
+          // Parabolic cup + arch bend
+          float nx = (aUv.x - 0.5) * 2.0;
+          float ny = (aUv.y - 0.5) * 2.0;
+          float pz = (nx * nx * 0.62 - ny * ny * 0.38) * bend * min(aSize.x, aSize.y);
+
+          // Analytical surface normal
+          vec3 N = normalize(vec3(
+            -nx * 1.24 * bend * 0.9,
+             ny * 0.76 * bend * 0.9,
+             1.0
+          ));
+
+          vec3 v = vec3(px, py, pz);
+
+          // Rotate X -> Y -> Z
+          float cx = cos(aRot.x), sx = sin(aRot.x);
+          float cy = cos(aRot.y), sy = sin(aRot.y);
+          float cz = cos(aRot.z), sz = sin(aRot.z);
+
+          v = vec3(v.x, v.y * cx - v.z * sx, v.y * sx + v.z * cx);
+          N = vec3(N.x, N.y * cx - N.z * sx, N.y * sx + N.z * cx);
+
+          v = vec3(v.x * cy + v.z * sy, v.y, -v.x * sy + v.z * cy);
+          N = vec3(N.x * cy + N.z * sy, N.y, -N.x * sy + N.z * cy);
+
+          v = vec3(v.x * cz - v.y * sz, v.x * sz + v.y * cz, v.z);
+          N = vec3(N.x * cz - N.y * sz, N.x * sz + N.y * cz, N.z);
+
+          // Soft top-left light shading (.90 + .16 * light)
+          vec3 L = normalize(vec3(-0.52, -0.64, 0.56));
+          vLight = 0.90 + 0.16 * max(dot(normalize(N), L), 0.0);
+
+          // Gentle perspective (1 / (1 - z/1800))
+          float perspZ = clamp(aPos.z + v.z, -1100.0, 900.0);
+          float persp = 1.0 / max(1.0 - perspZ / (1800.0 * max(uUnit, 0.5)), 0.35);
+
+          vec2 screenPx = aPos.xy + v.xy * persp;
+          vec2 ndc = (screenPx / uRes) * 2.0 - 1.0;
+          gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
+        }`,
+        `#version 300 es
+        precision highp float;
+        in vec2 vTexUv;
+        in vec2 vLocalUv;
+        in float vAlpha;
+        in float vLight;
+        in float vBlur;
+        in float vBaseShade;
+
+        uniform sampler2D uTex;
+        uniform vec2 uTexStep;
+        out vec4 outColor;
+
+        void main() {
+          vec4 c = texture(uTex, vTexUv);
+          if (vBlur > 0.01) {
+            float b = vBlur * 2.6;
+            vec4 s1 = texture(uTex, vTexUv + vec2( b,  0.0) * uTexStep);
+            vec4 s2 = texture(uTex, vTexUv + vec2(-b,  0.0) * uTexStep);
+            vec4 s3 = texture(uTex, vTexUv + vec2( 0.0,  b) * uTexStep);
+            vec4 s4 = texture(uTex, vTexUv + vec2( 0.0, -b) * uTexStep);
+            vec4 s5 = texture(uTex, vTexUv + vec2( b,  b) * uTexStep * 0.7);
+            vec4 s6 = texture(uTex, vTexUv + vec2(-b, -b) * uTexStep * 0.7);
+            c = mix(c, (c * 2.0 + s1 + s2 + s3 + s4 + s5 + s6) / 8.0, vBlur);
+          }
+          float a = c.a * vAlpha;
+          if (a <= 0.002) discard;
+
+          // Darker at base for intro rose petals
+          float shade = vLight;
+          if (vBaseShade > 0.001) {
+            float baseGrad = smoothstep(0.35, 1.0, vLocalUv.y);
+            shade *= mix(1.0, 0.56, baseGrad * vBaseShade);
+          }
+          vec3 rgb = c.rgb * shade * vAlpha;
+          outColor = vec4(rgb, a);
+        }`
+      );
+      const petalU = {
+        res: gl.getUniformLocation(petalProg, 'uRes'),
+        grid: gl.getUniformLocation(petalProg, 'uGrid'),
+        unit: gl.getUniformLocation(petalProg, 'uUnit'),
+        tex: gl.getUniformLocation(petalProg, 'uTex'),
+        texStep: gl.getUniformLocation(petalProg, 'uTexStep')
+      };
+
+      /* Shader 5: 3D Knit Ribbon Wrap (repeating knit texture, front/back passes) */
+      const RIBBON_SEGS = 96;
+      const ribVerts = [];
+      for (let i = 0; i < RIBBON_SEGS; i++) {
+        const s0 = i / RIBBON_SEGS;
+        const s1 = (i + 1) / RIBBON_SEGS;
+        ribVerts.push(s0, 0, s1, 0, s0, 1, s0, 1, s1, 0, s1, 1);
+      }
+      const ribVao = gl.createVertexArray();
+      gl.bindVertexArray(ribVao);
+      const ribBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, ribBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ribVerts), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+      const ribProg = createProgram(
+        `#version 300 es
+        layout(location=0) in vec2 aParam; // x: arc [0..1], y: width [0..1]
+        uniform vec2 uRes;
+        uniform vec2 uCenter;
+        uniform float uRadiusX;
+        uniform float uRadiusZ;
+        uniform float uBandH;
+        uniform float uTilt;
+        uniform float uStartAng;
+        uniform float uArcSpan;
+        uniform float uProgress;
+        uniform float uUnit;
+        uniform float uSlideX;
+
+        out vec2 vKnitUv;
+        out float vDepth;
+        out float vArc;
+        out float vAcross;
+        out float vFacing;
+
+        void main() {
+          float s = aParam.x;
+          float t = aParam.y;
+          float theta = uStartAng + s * uArcSpan;
+
+          // Ribbon starts wrapping from left/back, cinches once around the bouquet, then sweeps out
+          float wrapWave = sin(theta * 1.0 - 0.35) * 0.08;
+          float localX = sin(theta) * uRadiusX + uSlideX;
+          float localZ = cos(theta) * uRadiusZ;
+          float localY = (t - 0.5) * uBandH + sin(theta) * uTilt + wrapWave * uBandH;
+
+          // Slight organic cinch taper near tail/head
+          float pinch = 1.0 - 0.12 * smoothstep(0.85, 1.0, s) - 0.08 * smoothstep(0.15, 0.0, s);
+          localY = (t - 0.5) * uBandH * pinch + sin(theta) * uTilt + sin(theta * 2.0) * 6.0 * uUnit;
+
+          // Perspective
+          float persp = 1.0 / max(1.0 - localZ / (1650.0 * max(uUnit, 0.5)), 0.45);
+          vec2 px = uCenter + vec2(localX, localY) * persp;
+          vec2 ndc = (px / uRes) * 2.0 - 1.0;
+
+          gl_Position = vec4(ndc.x, -ndc.y, 0.0, 1.0);
+          vKnitUv = vec2(s * 6.5, t * 1.15);
+          vDepth = localZ;
+          vArc = s;
+          vAcross = t;
+          vFacing = cos(theta);
+        }`,
+        `#version 300 es
+        precision highp float;
+        in vec2 vKnitUv;
+        in float vDepth;
+        in float vArc;
+        in float vAcross;
+        in float vFacing;
+
+        uniform sampler2D uKnit;
+        uniform vec3 uColor;
+        uniform float uPass;      // -1 back pass, +1 front pass
+        uniform float uHead;      // leading edge [0..1]
+        uniform float uTail;      // trailing edge [0..1]
+        uniform float uAlpha;
+
+        out vec4 outColor;
+
+        void main() {
+          // Split cleanly into back and front halves around the bouquet
+          if (uPass < 0.0 && vDepth >= 0.0) discard;
+          if (uPass > 0.0 && vDepth < 0.0) discard;
+
+          // Trim ribbon between tail and head
+          if (vArc < uTail - 0.02 || vArc > uHead + 0.02) discard;
+
+          float headFade = smoothstep(uHead + 0.015, uHead - 0.045, vArc);
+          float tailFade = smoothstep(uTail - 0.015, uTail + 0.055, vArc);
+          float edgeY = smoothstep(0.0, 0.06, vAcross) * smoothstep(1.0, 0.94, vAcross);
+          float a = headFade * tailFade * edgeY * uAlpha;
+          if (a <= 0.002) discard;
+
+          vec4 kt = texture(uKnit, vKnitUv);
+          float luma = dot(kt.rgb, vec3(0.299, 0.587, 0.114));
+          // Rich tactile yarn modulation from cream knit texture
+          float yarnDetail = mix(0.68, 1.24, smoothstep(0.18, 0.88, luma));
+
+          // Cylindrical shading around the wrap
+          float sideShade = uPass > 0.0 ? mix(0.76, 1.12, clamp(vFacing, 0.0, 1.0)) : mix(0.48, 0.68, clamp(-vFacing, 0.0, 1.0));
+          float bandCurve = 1.0 - 0.16 * pow((vAcross - 0.5) * 2.0, 2.0);
+          float rimSheen = smoothstep(0.42, 0.95, luma) * 0.10 * max(0.0, vFacing);
+
+          vec3 col = uColor * yarnDetail * sideShade * bandCurve + rimSheen;
+          // Soft edge hem stitching
+          float hem = smoothstep(0.07, 0.12, vAcross) * smoothstep(0.93, 0.88, vAcross);
+          col *= mix(0.86, 1.0, hem);
+
+          outColor = vec4(clamp(col, 0.0, 1.0) * a, a);
+        }`
+      );
+      const ribU = {
+        res: gl.getUniformLocation(ribProg, 'uRes'),
+        center: gl.getUniformLocation(ribProg, 'uCenter'),
+        radiusX: gl.getUniformLocation(ribProg, 'uRadiusX'),
+        radiusZ: gl.getUniformLocation(ribProg, 'uRadiusZ'),
+        bandH: gl.getUniformLocation(ribProg, 'uBandH'),
+        tilt: gl.getUniformLocation(ribProg, 'uTilt'),
+        startAng: gl.getUniformLocation(ribProg, 'uStartAng'),
+        arcSpan: gl.getUniformLocation(ribProg, 'uArcSpan'),
+        progress: gl.getUniformLocation(ribProg, 'uProgress'),
+        unit: gl.getUniformLocation(ribProg, 'uUnit'),
+        slideX: gl.getUniformLocation(ribProg, 'uSlideX'),
+        knit: gl.getUniformLocation(ribProg, 'uKnit'),
+        color: gl.getUniformLocation(ribProg, 'uColor'),
+        pass: gl.getUniformLocation(ribProg, 'uPass'),
+        head: gl.getUniformLocation(ribProg, 'uHead'),
+        tail: gl.getUniformLocation(ribProg, 'uTail'),
+        alpha: gl.getUniformLocation(ribProg, 'uAlpha')
+      };
+
+      /* Intro Offscreen FBO (70% resolution) */
+      let introFbo = gl.createFramebuffer();
+      let introTex = gl.createTexture();
+      let introW = 1, introH = 1;
+
+      function resizeIntroFbo(w, h) {
+        introW = Math.max(1, Math.round(w * 0.7));
+        introH = Math.max(1, Math.round(h * 0.7));
+        gl.bindTexture(gl.TEXTURE_2D, introTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, introW, introH, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, introFbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, introTex, 0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+
+      /* ---------------------------------------------------------------
+         7. Texture Loading & Giant Word Canvas Textures
+      --------------------------------------------------------------- */
+      const textures = {};
+      const wordTextures = [];
+
+      function makeGLTexture(source, repeat = false) {
+        const tex = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+        return tex;
+      }
+
+      function makeFallbackTex() {
+        const c = document.createElement('canvas');
+        c.width = 4; c.height = 4;
+        return makeGLTexture(c, false);
+      }
+
+      function loadImageTex(key, url) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.decoding = 'async';
+          const done = () => {
+            try {
+              const isKnit = key === 'knit';
+              textures[key] = {
+                tex: makeGLTexture(img, isKnit),
+                w: img.naturalWidth || 1024,
+                h: img.naturalHeight || 1024
+              };
+            } catch (err) {
+              console.warn('Texture upload fallback for', key, err);
+              textures[key] = { tex: makeFallbackTex(), w: 1, h: 1 };
+            }
+            resolve();
+          };
+          img.onload = () => {
+            if (img.decode) {
+              img.decode().then(done).catch(done);
+            } else {
+              done();
+            }
+          };
+          img.onerror = () => {
+            console.warn('Image load failed for', key);
+            textures[key] = { tex: makeFallbackTex(), w: 1, h: 1 };
+            resolve();
+          };
+          img.src = url;
+        });
+      }
+
+      function buildWordTexture(word) {
+        const cw = 1800;
+        const ch = 460;
+        const c = document.createElement('canvas');
+        c.width = cw;
+        c.height = ch;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, cw, ch);
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Fit generously in Newsreader italic 300 with -0.02em tracking
+        let fontSize = 310;
+        ctx.font = `italic 300 ${fontSize}px 'Newsreader', Georgia, serif`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '-0.02em';
+        const m = ctx.measureText(word);
+        const maxW = cw * 0.90;
+        if (m.width > maxW) {
+          fontSize = Math.floor(fontSize * (maxW / m.width));
+          ctx.font = `italic 300 ${fontSize}px 'Newsreader', Georgia, serif`;
+        }
+        ctx.fillText(word, cw / 2, ch * 0.54);
+
+        const tex = makeGLTexture(c, false);
+        return { tex, w: cw, h: ch };
+      }
+
+      /* ---------------------------------------------------------------
+         8. Resize & Unit Calculation (ResizeObserver before load)
+      --------------------------------------------------------------- */
+      function updateSize() {
+        const rect = stageEl.getBoundingClientRect();
+        W = Math.max(0, rect.width);
+        H = Math.max(0, rect.height);
+        if (W === 0 || H === 0) return;
+
+        isPortrait = (W / H) < 0.9;
+        u = isPortrait ? Math.min(W / 390, H / 844) : Math.min(W / 1440, H / 900);
+        stageEl.style.setProperty('--u', `${u}px`);
+        document.documentElement.style.setProperty('--u', `${u}px`);
+
+        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvasW = Math.max(1, Math.round(W * dpr * quality));
+        canvasH = Math.max(1, Math.round(H * dpr * quality));
+        if (canvas.width !== canvasW || canvas.height !== canvasH) {
+          canvas.width = canvasW;
+          canvas.height = canvasH;
+          resizeIntroFbo(canvasW, canvasH);
+        }
+        if (!ready) {
+          gl.viewport(0, 0, canvasW, canvasH);
+          gl.clearColor(BG_CREAM[0], BG_CREAM[1], BG_CREAM[2], 1.0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+        }
+      }
+
+      const ro = new ResizeObserver(updateSize);
+      ro.observe(stageEl);
+      updateSize();
+
+      /* ---------------------------------------------------------------
+         9. Draw Helpers
+      --------------------------------------------------------------- */
+      function drawBackground(colorRgb, darkAmt) {
+        gl.disable(gl.BLEND);
+        gl.useProgram(bgProg);
+        gl.bindVertexArray(fsQuadVao);
+        gl.uniform3f(bgU.color, colorRgb[0], colorRgb[1], colorRgb[2]);
+        gl.uniform1f(bgU.dark, darkAmt);
+        gl.uniform2f(bgU.res, canvasW, canvasH);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      }
+
+      function drawShadow(cx, cy, rx, ry, colorRgb, alpha) {
+        if (alpha <= 0.002) return;
+        gl.useProgram(shadowProg);
+        gl.bindVertexArray(fsQuadVao);
+        gl.uniform2f(shadowU.res, canvasW, canvasH);
+        gl.uniform2f(shadowU.center, cx, cy);
+        gl.uniform2f(shadowU.radii, rx, ry);
+        gl.uniform3f(shadowU.color, colorRgb[0], colorRgb[1], colorRgb[2]);
+        gl.uniform1f(shadowU.alpha, alpha);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+
+      function drawQuad(tex, pivotPxX, pivotPxY, w, h, pivotNormX, pivotNormY, rot, alpha, tint = null, flipY = 0, clipX = 1.0, clipDir = 0.0) {
+        if (!tex || alpha <= 0.002) return;
+        gl.useProgram(quadProg);
+        gl.bindVertexArray(fsQuadVao);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.uniform1i(quadU.tex, 0);
+        gl.uniform2f(quadU.res, canvasW, canvasH);
+        gl.uniform2f(quadU.pivotPx, pivotPxX, pivotPxY);
+        gl.uniform2f(quadU.size, w, h);
+        gl.uniform2f(quadU.pivotNorm, pivotNormX, pivotNormY);
+        gl.uniform1f(quadU.rot, rot);
+        gl.uniform1f(quadU.flipY, flipY);
+        gl.uniform1f(quadU.alpha, alpha);
+        if (tint) {
+          gl.uniform3f(quadU.tint, tint[0], tint[1], tint[2]);
+          gl.uniform1f(quadU.useTint, 1.0);
+        } else {
+          gl.uniform1f(quadU.useTint, 0.0);
+        }
+        gl.uniform1f(quadU.clipX, clipX);
+        gl.uniform1f(quadU.clipDir, clipDir);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+      }
+
+      function drawPetalBatch(count, atlasInfo, cols, rows, unitScale) {
+        if (count <= 0 || !atlasInfo) return;
+        gl.useProgram(petalProg);
+        gl.bindVertexArray(petalVao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, petalInstBuf);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, instanceData.subarray(0, count * STRIDE_FLOATS));
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, atlasInfo.tex);
+        gl.uniform1i(petalU.tex, 0);
+        gl.uniform2f(petalU.res, canvasW, canvasH);
+        gl.uniform2f(petalU.grid, cols, rows);
+        gl.uniform1f(petalU.unit, unitScale);
+        gl.uniform2f(petalU.texStep, 1 / Math.max(atlasInfo.w, 1), 1 / Math.max(atlasInfo.h, 1));
+        gl.drawArraysInstanced(gl.TRIANGLES, 0, PETAL_VERT_COUNT, count);
+      }
+
+      function drawRibbonPass(pass, cx, cy, bh, colorRgb, progress, scale) {
+        if (!textures.knit || progress <= 0.0 || progress >= 1.0) return;
+
+        // Head wraps rapidly around once, tail chases behind and slides off
+        const head = out3(seg(progress, 0.0, 0.62)) * 1.12;
+        const tail = smooth(seg(progress, 0.36, 1.0)) * 1.18;
+        const slideX = mix(-0.08 * bh, 0.42 * bh, in2(seg(progress, 0.68, 1.0)));
+        const alpha = smooth(seg(progress, 0.0, 0.14)) * (1.0 - smooth(seg(progress, 0.84, 1.0)));
+        if (alpha <= 0.002) return;
+
+        gl.useProgram(ribProg);
+        gl.bindVertexArray(ribVao);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, textures.knit.tex);
+        gl.uniform1i(ribU.knit, 0);
+        gl.uniform2f(ribU.res, canvasW, canvasH);
+        gl.uniform2f(ribU.center, cx, cy);
+        gl.uniform1f(ribU.radiusX, bh * 0.37);
+        gl.uniform1f(ribU.radiusZ, bh * 0.24);
+        gl.uniform1f(ribU.bandH, bh * 0.135);
+        gl.uniform1f(ribU.tilt, bh * 0.048);
+        gl.uniform1f(ribU.startAng, -Math.PI * 0.95);
+        gl.uniform1f(ribU.arcSpan, Math.PI * 2.15);
+        gl.uniform1f(ribU.progress, progress);
+        gl.uniform1f(ribU.unit, scale);
+        gl.uniform1f(ribU.slideX, slideX);
+        gl.uniform3f(ribU.color, colorRgb[0], colorRgb[1], colorRgb[2]);
+        gl.uniform1f(ribU.pass, pass);
+        gl.uniform1f(ribU.head, head);
+        gl.uniform1f(ribU.tail, tail);
+        gl.uniform1f(ribU.alpha, alpha);
+        gl.drawArrays(gl.TRIANGLES, 0, RIBBON_SEGS * 6);
+      }
+
+      function pushPetal(idx, cx, cy, z, w, h, rx, ry, rz, bend, alpha, cell, blur, pivotY, baseShade, flipX = 0) {
+        const o = idx * STRIDE_FLOATS;
+        instanceData[o + 0] = cx;
+        instanceData[o + 1] = cy;
+        instanceData[o + 2] = z;
+        instanceData[o + 3] = w;
+        instanceData[o + 4] = h;
+        instanceData[o + 5] = rx;
+        instanceData[o + 6] = ry;
+        instanceData[o + 7] = rz;
+        instanceData[o + 8] = bend;
+        instanceData[o + 9] = alpha;
+        instanceData[o + 10] = cell;
+        instanceData[o + 11] = blur;
+        instanceData[o + 12] = pivotY;
+        instanceData[o + 13] = baseShade;
+        instanceData[o + 14] = 0;
+        instanceData[o + 15] = flipX;
+      }
+
+      function shadowColorForSlide(s) {
+        if (s.dark) return { rgb: [0.14, 0.03, 0.08], alpha: 0.42 };
+        return {
+          rgb: mix3(s.bgRgb, [0.25, 0.12, 0.16], 0.75),
+          alpha: 0.30
+        };
+      }
+
+      /* ---------------------------------------------------------------
+         10. Intro Rose Scene (70% FBO, 2.7s)
+      --------------------------------------------------------------- */
+      function renderIntroToFbo(elapsed) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, introFbo);
+        gl.viewport(0, 0, introW, introH);
+        const origW = canvasW, origH = canvasH;
+        canvasW = introW; canvasH = introH;
+
+        // Clear warm cream background
+        gl.disable(gl.BLEND);
+        gl.clearColor(BG_CREAM[0], BG_CREAM[1], BG_CREAM[2], 1.0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+        const baseSize = Math.min(introW, introH * 1.3);
+        const diag = Math.hypot(introW, introH);
+        const growP = seg(elapsed, 0.35, 1.5);
+        const growEase = 0.55 * in2(growP) + 0.45 * smooth(growP);
+        const roseRadius = mix(baseSize * 0.115, diag * 0.74, growEase);
+        const rotAll = elapsed * 0.22;
+        const cx = introW * 0.50;
+        const cy = introH * 0.46;
+
+        // Draw outer -> inner petals so heart rests cleanly on top
+        let count = 0;
+        for (let i = INTRO_SPIRAL.length - 1; i >= 0; i--) {
+          const p = INTRO_SPIRAL[i];
+          const openP = out3(seg(elapsed, 0.30 + p.openDelay, 1.30));
+          const ang = p.angle + rotAll;
+          const rDist = roseRadius * mix(0.05, p.normR * 0.42, p.isHeart ? 0.35 : 1.0) * (0.68 + 0.32 * openP);
+          const px = cx + Math.cos(ang) * rDist * 0.42;
+          const py = cy + Math.sin(ang) * rDist * 0.42;
+          const len = roseRadius * p.lenFactor * (p.isHeart ? 0.92 : (0.64 + 0.38 * openP));
+          const wid = roseRadius * p.widFactor * (p.isHeart ? 0.90 : (0.68 + 0.34 * openP));
+          const tilt = mix(p.baseTilt, p.targetTilt, openP);
+
+          // Rotate vertical petal around its bottom tip, tilting outward then aiming along angle
+          const rx = tilt * 0.58;
+          const ry = 0.0;
+          const rz = ang + Math.PI * 0.5;
+          const z = (p.normR - 0.5) * -80 + (p.isHeart ? 90 : 0);
+          pushPetal(count++, px, py, z, wid, len, rx, ry, rz, p.bend, 1.0, p.cell, 0.0, 0.94, p.isHeart ? 0.4 : 0.85);
+        }
+
+        // 17 loose flying petals over 0..0.9s
+        if (elapsed < 1.15) {
+          const flyP = clamp(elapsed / 0.9, 0, 1);
+          const flyOut = out3(flyP);
+          const fadeOut = 1.0 - smooth(seg(elapsed, 0.45, 0.95));
+          for (let i = 0; i < INTRO_LOOSE.length; i++) {
+            const lp = INTRO_LOOSE[i];
+            const dist = mix(baseSize * 0.215, diag * 0.68 * lp.speed, flyOut);
+            const px = cx + Math.cos(lp.angle) * dist;
+            const py = cy + Math.sin(lp.angle) * dist;
+            const s = baseSize * lp.size * (1.0 + flyP * 1.0);
+            pushPetal(
+              count++,
+              px, py, 140 + i * 2,
+              s * 0.82, s,
+              lp.rx0 + flyP * lp.spinX,
+              lp.ry0 + flyP * lp.spinY,
+              lp.rz0 + flyP * lp.spinZ,
+              lp.bend,
+              fadeOut,
+              lp.cell,
+              flyP * 0.45,
+              0.5,
+              0.15
+            );
+          }
+        }
+
+        drawPetalBatch(count, textures.big, 2, 2, u * dpr * quality * 0.7);
+
+        canvasW = origW; canvasH = origH;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, canvasW, canvasH);
+      }
+
+      /* ---------------------------------------------------------------
+         11. Resting Hero Slide Draw
+      --------------------------------------------------------------- */
+      function collectSlidePetals(slide, t, alpha, shiftX, shiftY, startIdx, frontOnly) {
+        let count = startIdx;
+        const scale = dpr * quality;
+        for (let i = 0; i < slide.petals.length; i++) {
+          const p = slide.petals[i];
+          if (frontOnly !== p.front) continue;
+          const swayX = Math.sin(t * p.speed + p.phase) * 13 * u * scale;
+          const swayY = Math.cos(t * (p.speed * 0.93) + p.phase * 1.2) * 10 * u * scale;
+          const px = p.bx * canvasW + swayX + shiftX;
+          const py = p.by * canvasH + swayY + shiftY;
+          const sz = p.size * u * scale;
+          const tiltX = p.rx + Math.sin(t * p.speed * 0.8 + p.phase) * p.tiltAmp;
+          const tiltY = p.ry + Math.cos(t * p.speed * 0.7 + p.phase) * p.tiltAmp;
+          const tiltZ = p.rz + Math.sin(t * 0.25 + p.phase) * 0.08;
+          pushPetal(count++, px, py, p.front ? 60 : -25, sz, sz, tiltX, tiltY, tiltZ, p.bend, alpha, p.cell, p.blur, 0.5, 0.0);
+        }
+        return count;
+      }
+
+      function renderHeroState(t, scale) {
+        const cur = SLIDES[currentSlide];
+        const prv = SLIDES[prevSlide];
+
+        let bgRgb = cur.bgRgb;
+        let darkAmt = cur.dark ? 1.0 : 0.0;
+        let tp = 1.0;
+
+        if (transActive) {
+          tp = clamp((t - transStart) / TRANS_DUR, 0, 1);
+          const bgBlend = smooth(seg(tp, 0.16, 0.62));
+          bgRgb = mix3(prv.bgRgb, cur.bgRgb, bgBlend);
+          darkAmt = mix(prv.dark ? 1.0 : 0.0, cur.dark ? 1.0 : 0.0, bgBlend);
+        }
+
+        // Scroll blend toward Finale cream
+        const creamBlend = smooth(seg(scrollProgress, 0.02, 0.34));
+        if (creamBlend > 0.001) {
+          bgRgb = mix3(bgRgb, BG_CREAM, creamBlend);
+          darkAmt *= (1.0 - creamBlend);
+        }
+
+        // 1. Background
+        drawBackground(bgRgb, darkAmt);
+
+        // Hero bouquet base metrics
+        const heroScale = isPortrait ? 0.68 : 1.0;
+        const bh = 694 * u * scale * heroScale;
+        const bw = bh * 0.8; // 4:5 aspect ratio
+        const cx = canvasW * 0.495;
+        const cy = canvasH - (74 + 0.484 * 694 * heroScale) * u * scale;
+        const swayAngle = reducedMotion ? 0 : Math.sin(t * 0.7) * 0.009;
+
+        const heroFade = 1.0 - smooth(seg(scrollProgress, 0.0, 0.24));
+
+        if (heroFade > 0.002) {
+          // 2. Ground Shadow
+          const shY = canvasH - 70 * u * scale;
+          const shRx = bh * 0.42;
+          const shRy = bh * 0.05;
+          if (transActive) {
+            const sp = smooth(seg(tp, 0.18, 0.64));
+            const sPrev = shadowColorForSlide(prv);
+            const sCur = shadowColorForSlide(cur);
+            drawShadow(cx, shY, shRx, shRy, mix3(sPrev.rgb, sCur.rgb, sp), mix(sPrev.alpha, sCur.alpha, sp) * heroFade);
+          } else {
+            const sCur = shadowColorForSlide(cur);
+            drawShadow(cx, shY, shRx, shRy, sCur.rgb, sCur.alpha * heroFade);
+          }
+
+          // 3. Giant Word Behind Bouquet
+          const wordCenterX = canvasW * 0.492;
+          const wordCenterY = canvasH * 0.215;
+          const drawGiant = (idx, alpha, offsetX) => {
+            const wt = wordTextures[idx];
+            if (!wt || alpha <= 0.002) return;
+            const s = SLIDES[idx];
+            const maxW = Math.min(900 * u * scale, canvasW * 0.90);
+            const aspect = wt.h / wt.w;
+            const ww = maxW;
+            const wh = ww * aspect;
+            const targetOp = s.dark ? 0.20 : 0.10;
+            drawQuad(wt.tex, wordCenterX + offsetX, wordCenterY, ww, wh, 0.5, 0.5, 0, targetOp * alpha, s.textRgb);
+          };
+
+          if (transActive) {
+            const outA = 1.0 - smooth(seg(tp, 0.0, 0.42));
+            const inA = glide(seg(tp, 0.26, 0.84));
+            drawGiant(prevSlide, outA * heroFade, -transDir * 44 * u * scale * (1 - outA));
+            drawGiant(currentSlide, inA * heroFade, transDir * 44 * u * scale * (1 - inA));
+          } else {
+            drawGiant(currentSlide, heroFade, 0);
+          }
+
+          // 4. Four Resting Petals Behind Bouquet
+          let pCount = 0;
+          if (transActive) {
+            const outA = 1.0 - smooth(seg(tp, 0.0, 0.40));
+            const inA = smooth(seg(tp, 0.24, 0.78));
+            pCount = collectSlidePetals(prv, t, outA * heroFade, -transDir * 34 * u * scale * (1 - outA), 0, pCount, false);
+            pCount = collectSlidePetals(cur, t, inA * heroFade, transDir * 34 * u * scale * (1 - inA), 0, pCount, false);
+          } else {
+            pCount = collectSlidePetals(cur, t, heroFade, 0, 0, pCount, false);
+          }
+          drawPetalBatch(pCount, textures.petals, 4, 3, scale);
+
+          // 5. Ribbon Back Pass + Bouquet + Ribbon Front Pass
+          const drawBouquetSlide = (s, alpha, offsetX, scaleMul, rotOffset) => {
+            const texInfo = textures[s.key];
+            if (!texInfo || alpha <= 0.002) return;
+            const px = cx + offsetX;
+            const bScale = bh * scaleMul;
+            const wScale = bw * scaleMul;
+            // Pivot strictly around the bow knot
+            const bowX = px;
+            const bowY = cy + (s.bow[1] - 0.5) * bScale;
+            drawQuad(texInfo.tex, bowX, bowY, wScale, bScale, s.bow[0], s.bow[1], swayAngle + rotOffset, alpha);
+          };
+
+          if (transActive) {
+            const rP = seg(tp, 0.02, 0.96);
+            // Back of knit ribbon wrapping behind bouquets
+            drawRibbonPass(-1.0, cx, cy + 0.16 * bh, bh, cur.ribbonRgb, rP, scale);
+
+            const outP = smooth(seg(tp, 0.0, 0.48));
+            const inP = glide(seg(tp, 0.16, 0.86));
+            drawBouquetSlide(prv, (1.0 - outP) * heroFade, -transDir * outP * 75 * u * scale, 1.0 - outP * 0.06, -transDir * outP * 0.045);
+            drawBouquetSlide(cur, inP * heroFade, transDir * (1.0 - inP) * 68 * u * scale, 0.94 + inP * 0.06, transDir * (1.0 - inP) * 0.045);
+
+            // Front of knit ribbon wrapping across bouquets
+            drawRibbonPass(1.0, cx, cy + 0.16 * bh, bh, cur.ribbonRgb, rP, scale);
+          } else {
+            drawBouquetSlide(cur, heroFade, 0, 1.0, 0);
+          }
+
+          // 6. One Resting Petal in Front (slightly blurred)
+          let fCount = 0;
+          if (transActive) {
+            const outA = 1.0 - smooth(seg(tp, 0.0, 0.38));
+            const inA = smooth(seg(tp, 0.28, 0.82));
+            fCount = collectSlidePetals(prv, t, outA * heroFade, -transDir * 48 * u * scale * (1 - outA), 0, fCount, true);
+            fCount = collectSlidePetals(cur, t, inA * heroFade, transDir * 48 * u * scale * (1 - inA), 0, fCount, true);
+          } else {
+            fCount = collectSlidePetals(cur, t, heroFade, 0, 0, fCount, true);
+          }
+          drawPetalBatch(fCount, textures.petals, 4, 3, scale);
+        }
+
+        // Finale gathered row of all six bouquets
+        const finP = smooth(seg(scrollProgress, 0.08, 0.62));
+        if (finP > 0.002) {
+          renderFinaleRow(t, scale, finP);
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         12. Finale Row of Six Bouquets (Scroll-linked)
+      --------------------------------------------------------------- */
+      function renderFinaleRow(t, scale, finP) {
+        const settleP = glide(seg(scrollProgress, 0.12, 0.82));
+        const breatheP = smooth(seg(scrollProgress, 0.55, 1.0));
+        const rowY = isPortrait ? canvasH * 0.72 : canvasH * 0.68;
+        const baseBh = isPortrait
+          ? Math.min(canvasH * 0.34, 240 * u * scale)
+          : Math.min(canvasH * 0.58, 520 * u * scale);
+        const spanW = isPortrait ? canvasW * 0.88 : Math.min(canvasW * 0.88, 1260 * u * scale);
+        const spacing = spanW / 5;
+
+        // Subtle drifting petals behind the six bouquets
+        let bgPetals = 0;
+        for (let i = 0; i < 6; i++) {
+          const s = SLIDES[i];
+          const px = (canvasW * 0.12 + i * canvasW * 0.15) + Math.sin(t * 0.28 + i * 1.4) * 18 * u * scale;
+          const py = (canvasH * 0.36 + (i % 2) * canvasH * 0.18) + Math.cos(t * 0.24 + i * 1.7) * 14 * u * scale;
+          const sz = (36 + (i % 3) * 8) * u * scale;
+          pushPetal(bgPetals++, px, py, -35, sz, sz, Math.sin(t * 0.3 + i) * 0.35, Math.cos(t * 0.26 + i) * 0.35, i * 1.1, 0.22, finP * 0.68, s.cells[0], 0.0, 0.5, 0.0);
+        }
+        drawPetalBatch(bgPetals, textures.petals, 4, 3, scale);
+
+        const hitsActive = scrollProgress > 0.58;
+        finaleHitsEl.classList.toggle('active', hitsActive);
+
+        // Draw shadows first
+        for (let i = 0; i < 6; i++) {
+          const norm = i - 2.5;
+          const targetX = canvasW * 0.5 + norm * spacing;
+          const startX = canvasW * 0.5 + norm * spacing * 1.55;
+          const px = mix(startX, targetX, settleP);
+          const staggerY = (i === 1 || i === 4 ? -12 : i === 2 || i === 3 ? -24 : 0) * u * scale * (1 - breatheP * 0.65);
+          const sy = rowY + baseBh * 0.44 + staggerY;
+          const shAlpha = 0.22 * finP * (hoveredFinaleIdx === i ? 1.25 : 1.0);
+          drawShadow(px, sy, baseBh * 0.29, baseBh * 0.036, [0.25, 0.12, 0.16], shAlpha);
+        }
+
+        // Draw all 6 bouquets gathered into one row
+        for (let i = 0; i < 6; i++) {
+          const s = SLIDES[i];
+          const texInfo = textures[s.key];
+          if (!texInfo) continue;
+
+          const norm = i - 2.5;
+          const targetX = canvasW * 0.5 + norm * spacing;
+          const startX = canvasW * 0.5 + norm * spacing * 1.65;
+          const dropY = (1 - glide(seg(scrollProgress, 0.08 + i * 0.025, 0.58 + i * 0.025))) * (190 + Math.abs(norm) * 58) * u * scale;
+          const archY = (Math.abs(norm) * 14 * (1 - breatheP) - (2.5 - Math.abs(norm)) * 8) * u * scale;
+          const isHov = hoveredFinaleIdx === i;
+          const hovLift = isHov ? -14 * u * scale : 0;
+
+          const px = mix(startX, targetX, settleP);
+          const py = rowY + dropY + archY + hovLift;
+
+          // Slightly taller middle pairs for balanced gallery silhouette
+          const pairScale = isPortrait ? 0.92 : (i === 2 || i === 3 ? 1.05 : (i === 1 || i === 4 ? 1.0 : 0.94));
+          const hovScale = isHov ? 1.055 : 1.0;
+          const bh = baseBh * pairScale * hovScale;
+          const bw = bh * 0.8;
+
+          const bowY = py + (s.bow[1] - 0.5) * bh;
+          const sway = reducedMotion ? 0 : Math.sin(t * 0.65 + i * 0.85) * 0.011;
+          const entryRot = (1 - settleP) * norm * 0.045;
+          const alpha = smooth(seg(scrollProgress, 0.06 + i * 0.02, 0.36 + i * 0.02));
+          const dimOther = hoveredFinaleIdx >= 0 && !isHov ? 0.72 : 1.0;
+
+          drawQuad(texInfo.tex, px, bowY, bw, bh, s.bow[0], s.bow[1], sway + entryRot, alpha * dimOther);
+
+          // Update hit button geometry in CSS pixels
+          const cssW = (bw * 0.78) / scale;
+          const cssH = (bh * 0.86) / scale;
+          const cssX = (px / scale) - cssW * 0.5;
+          const cssY = (py / scale) - cssH * 0.5;
+          const btn = hitButtons[i];
+          btn.style.left = `${cssX}px`;
+          btn.style.top = `${cssY}px`;
+          btn.style.width = `${cssW}px`;
+          btn.style.height = `${cssH}px`;
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         13. UI Text Updates & Transitions
+      --------------------------------------------------------------- */
+      function setInkForSlide(s) {
+        const ink = s.dark ? '#fff3e6' : '#4a2f3a';
+        const blended = scrollProgress > 0.16 ? '#4a2f3a' : ink;
+        stageEl.style.setProperty('--ink', blended);
+      }
+
+      function applySlideText(idx) {
+        const s = SLIDES[idx];
+        heroEyebrowEl.textContent = s.eyebrow;
+        titleL1El.textContent = s.title[0];
+        titleL2El.textContent = s.title[1];
+        titleL3El.textContent = s.title[2];
+        heroDescEl.textContent = s.desc;
+        heroCompEl.textContent = s.comp;
+        counterCurrentEl.textContent = s.num;
+        setInkForSlide(s);
+      }
+
+      let textSwapTimeout = null;
+      function animateTextSwap(idx) {
+        const els = [heroEyebrowEl, titleL1El, titleL2El, titleL3El, heroDescEl, heroCompEl];
+        els.forEach((el) => {
+          el.style.transition = 'transform 0.34s cubic-bezier(.4,0,.2,1), opacity 0.28s ease';
+          el.style.transform = 'translateY(-110%)';
+          el.style.opacity = '0';
+        });
+        clearTimeout(textSwapTimeout);
+        textSwapTimeout = setTimeout(() => {
+          applySlideText(idx);
+          els.forEach((el) => {
+            el.style.transition = 'none';
+            el.style.transform = 'translateY(115%)';
+            el.style.opacity = '0';
+          });
+          // Force reflow for clean masked rise
+          void heroEyebrowEl.offsetHeight;
+          els.forEach((el, i) => {
+            const delay = i * 42;
+            el.style.transition = `transform 0.62s cubic-bezier(.16,.84,.24,1) ${delay}ms, opacity 0.45s ease ${delay}ms`;
+            el.style.transform = 'translateY(0%)';
+            el.style.opacity = '1';
+          });
+        }, 320);
+      }
+
+      function goToSlide(idx, dir = 1, userTriggered = false) {
+        const target = ((idx % SLIDES.length) + SLIDES.length) % SLIDES.length;
+        if (target === currentSlide) return;
+        prevSlide = currentSlide;
+        currentSlide = target;
+        transDir = dir;
+        transActive = true;
+        transStart = performance.now() / 1000;
+        lastAutoTime = transStart;
+        animateTextSwap(target);
+        if (userTriggered) {
+          // Ensure dark/light color tracks cleanly
+          setTimeout(() => setInkForSlide(SLIDES[currentSlide]), 280);
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         14. Scroll-Linked DOM Motion
+      --------------------------------------------------------------- */
+      function updateScrollMotion() {
+        const rect = scrollyEl.getBoundingClientRect();
+        const totalTravel = Math.max(1, rect.height - H);
+        scrollProgress = clamp(-rect.top / totalTravel, 0, 1);
+
+        const p = scrollProgress;
+        const heroOut = smooth(seg(p, 0.0, 0.24));
+        const shiftUp = -heroOut * 110 * u;
+        const shiftDown = heroOut * 120 * u;
+
+        // Logo, Buquês, Os nossos fios slide upward
+        navLeftEl.style.transform = `translate3d(0, ${shiftUp}px, 0)`;
+        navLeftEl.style.opacity = `${1 - heroOut}`;
+        navBouquetsEl.style.transform = `translate3d(0, ${shiftUp}px, 0)`;
+        navBouquetsEl.style.opacity = `${1 - heroOut}`;
+        navYarnEl.style.transform = `translate3d(0, ${shiftUp}px, 0)`;
+        navYarnEl.style.opacity = `${1 - heroOut}`;
+
+        // Cria o teu buquê & bag slide smoothly toward the finale bottom edge
+        const rightEndDrop = heroOut * (H - 96 * u);
+        navBuildEl.style.transform = `translate3d(0, ${rightEndDrop}px, 0)`;
+        navBagEl.style.transform = `translate3d(0, ${rightEndDrop}px, 0)`;
+
+        // Hero layer fades and CTA / scroll hint slide to bottom
+        const introHeroVis = introDone ? 1.0 : smooth(seg((performance.now() / 1000) - introStartTime, 1.35, 2.25));
+        heroLayerEl.style.opacity = `${(1 - heroOut) * introHeroVis}`;
+        heroCopyBlockEl.style.transform = `translate3d(0, ${-heroOut * 36 * u}px, 0)`;
+        compBlockEl.style.transform = `translate3d(0, ${-heroOut * 28 * u}px, 0)`;
+        heroCtaEl.style.transform = `translate3d(0, ${shiftDown * 0.9}px, 0)`;
+        scrollHintEl.style.transform = `translate3d(0, ${shiftDown * 1.1}px, 0)`;
+        slideCounterEl.style.transform = `translate3d(0, ${shiftDown * 0.6}px, 0)`;
+        slideArrowsEl.style.transform = `translate(-50%, -50%) translate3d(0, ${shiftDown * 0.6}px, 0)`;
+        heroLayerEl.classList.toggle('is-away', heroOut > 0.55 || !introDone);
+
+        // Finale Layer & two headlines
+        const finLayerOp = smooth(seg(p, 0.22, 0.40));
+        finaleLayerEl.style.opacity = `${finLayerOp}`;
+
+        const h1In = smooth(seg(p, 0.24, 0.44));
+        const h1Out = smooth(seg(p, 0.56, 0.72));
+        const h1Op = h1In * (1 - h1Out);
+        finaleHeading1El.style.opacity = `${h1Op}`;
+        finaleHeading1El.style.transform = `translate3d(0, ${(1 - h1In) * 32 * u - h1Out * 26 * u}px, 0)`;
+
+        const h2In = smooth(seg(p, 0.64, 0.84));
+        finaleHeading2El.style.opacity = `${h2In}`;
+        finaleHeading2El.style.transform = `translate3d(0, ${(1 - h2In) * 32 * u}px, 0)`;
+
+        setInkForSlide(SLIDES[currentSlide]);
+      }
+
+      /* ---------------------------------------------------------------
+         15. Pre-warm & Main Animation Loop
+      --------------------------------------------------------------- */
+      function prewarmShaders() {
+        // Render every slide & finale once off the clock so nothing uploads mid-motion
+        gl.viewport(0, 0, canvasW, canvasH);
+        for (let i = 0; i < SLIDES.length; i++) {
+          currentSlide = i;
+          drawBackground(SLIDES[i].bgRgb, SLIDES[i].dark ? 1.0 : 0.0);
+          const wt = wordTextures[i];
+          if (wt) drawQuad(wt.tex, canvasW * 0.5, canvasH * 0.2, 400, 100, 0.5, 0.5, 0, 0.1, SLIDES[i].textRgb);
+          const bt = textures[SLIDES[i].key];
+          if (bt) drawQuad(bt.tex, canvasW * 0.5, canvasH * 0.5, 300, 375, 0.5, 0.5, 0, 1.0);
+        }
+        drawRibbonPass(-1.0, canvasW * 0.5, canvasH * 0.5, 400, SLIDES[0].ribbonRgb, 0.5, 1.0);
+        drawRibbonPass(1.0, canvasW * 0.5, canvasH * 0.5, 400, SLIDES[0].ribbonRgb, 0.5, 1.0);
+        const warmPetals = collectSlidePetals(SLIDES[0], 0, 1.0, 0, 0, 0, false);
+        drawPetalBatch(warmPetals, textures.petals, 4, 3, dpr * quality);
+        renderIntroToFbo(0.6);
+        currentSlide = 0;
+        prevSlide = 0;
+      }
+
+      function tick(nowMs) {
+        const dt = nowMs - lastFrameNow;
+        lastFrameNow = nowMs;
+        const t = nowMs / 1000;
+
+        if (!ready || W === 0 || H === 0) {
+          requestAnimationFrame(tick);
+          return;
+        }
+
+        // Adaptive quality governor (only while idle)
+        if (introDone && !transActive && quality > 0.75) {
+          frameTimes.push(dt);
+          if (frameTimes.length > 90) frameTimes.shift();
+          if (frameTimes.length === 90) {
+            let slow = 0;
+            for (let i = 0; i < frameTimes.length; i++) {
+              if (frameTimes[i] > 22) slow++;
+            }
+            if (slow > 18) {
+              quality = Math.max(0.75, quality * 0.85);
+              frameTimes.length = 0;
+              updateSize();
+            }
+          }
+        }
+
+        if (introStartTime < 0) {
+          introStartTime = t;
+          lastAutoTime = t + INTRO_DUR;
+        }
+
+        const introElapsed = t - introStartTime;
+        if (!introDone && introElapsed >= INTRO_DUR) {
+          introDone = true;
+          introWordmarkEl.style.opacity = '0';
+          introWordmarkEl.style.display = 'none';
+          lastAutoTime = t;
+        }
+
+        // Complete transition
+        if (transActive && (t - transStart) >= TRANS_DUR) {
+          transActive = false;
+        }
+
+        // Auto-advance hero slider while in Hero view
+        if (introDone && !transActive && scrollProgress < 0.08 && !document.hidden && !drawerOpen && (t - lastAutoTime) >= AUTO_DELAY) {
+          goToSlide(currentSlide + 1, 1, false);
+        }
+
+        updateScrollMotion();
+
+        // Render main scene
+        const scale = dpr * quality;
+        gl.viewport(0, 0, canvasW, canvasH);
+        renderHeroState(t, scale);
+
+        // Render & fade Intro FBO (70% resolution) over Slide 01
+        if (!introDone) {
+          renderIntroToFbo(introElapsed);
+          const fadeOut = 1.0 - smooth(seg(introElapsed, 1.48, INTRO_DUR));
+          if (fadeOut > 0.002) {
+            drawQuad(introTex, canvasW * 0.5, canvasH * 0.5, canvasW, canvasH, 0.5, 0.5, 0, fadeOut, null, 1.0);
+          }
+          const wordFade = 1.0 - smooth(seg(introElapsed, 0.55, 0.95));
+          introWordmarkEl.style.opacity = `${wordFade}`;
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      /* ---------------------------------------------------------------
+         16. Controls, Keyboard, Touch & Drawer
+      --------------------------------------------------------------- */
+      btnPrev.addEventListener('click', () => goToSlide(currentSlide - 1, -1, true));
+      btnNext.addEventListener('click', () => goToSlide(currentSlide + 1, 1, true));
+
+      const scrollToFinale = () => {
+        const targetY = scrollyEl.offsetTop + Math.round((scrollyEl.offsetHeight - H) * 0.88);
+        window.scrollTo({ top: targetY, behavior: 'smooth' });
+      };
+
+      const scrollToTop = (e) => {
+        if (e) e.preventDefault();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      document.getElementById('navBrand').addEventListener('click', scrollToTop);
+      navBouquetsEl.addEventListener('click', scrollToTop);
+      navYarnEl.addEventListener('click', scrollToFinale);
+      heroCtaEl.addEventListener('click', scrollToFinale);
+      scrollHintEl.addEventListener('click', scrollToFinale);
+
+      window.addEventListener('keydown', (e) => {
+        if (drawerOpen) {
+          if (e.key === 'Escape') closeDrawer();
+          return;
+        }
+        if (scrollProgress < 0.25) {
+          if (e.key === 'ArrowRight') goToSlide(currentSlide + 1, 1, true);
+          if (e.key === 'ArrowLeft') goToSlide(currentSlide - 1, -1, true);
+        }
+      });
+
+      // Touch swipe inside Hero
+      let touchX0 = null;
+      stageEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1 && scrollProgress < 0.25) {
+          touchX0 = e.touches[0].clientX;
+        }
+      }, { passive: true });
+      stageEl.addEventListener('touchend', (e) => {
+        if (touchX0 === null || scrollProgress >= 0.25) return;
+        const dx = e.changedTouches[0].clientX - touchX0;
+        if (Math.abs(dx) > 48) {
+          goToSlide(currentSlide + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1, true);
+        }
+        touchX0 = null;
+      }, { passive: true });
+
+      /* Minimal Drawer Logic (Bag / Build Bouquet) */
+      const drawerBackdrop = document.getElementById('drawerBackdrop');
+      const drawerEl = document.getElementById('drawer');
+      const drawerCloseBtn = document.getElementById('drawerClose');
+      const drawerTitleEl = document.getElementById('drawerTitle');
+      const tabCatalog = document.getElementById('tabCatalog');
+      const tabBag = document.getElementById('tabBag');
+      const tabBagCount = document.getElementById('tabBagCount');
+      const drawerList = document.getElementById('drawerList');
+      const drawerFooter = document.getElementById('drawerFooter');
+      let drawerOpen = false;
+      let drawerTab = 'catalog';
+
+      function bagTotalCount() {
+        let total = 0;
+        bag.forEach((v) => { total += v; });
+        return total;
+      }
+
+      function bagTotalPrice() {
+        let sum = 0;
+        bag.forEach((qty, key) => {
+          const s = SLIDES.find((x) => x.key === key);
+          if (s) sum += s.price * qty;
+        });
+        return sum;
+      }
+
+      function syncBagCountUI() {
+        const c = bagTotalCount();
+        bagCountEl.textContent = String(c);
+        bagCountEl.classList.toggle('has-items', c > 0);
+        tabBagCount.textContent = String(c);
+      }
+
+      function renderDrawer() {
+        tabCatalog.classList.toggle('active', drawerTab === 'catalog');
+        tabBag.classList.toggle('active', drawerTab === 'bag');
+        drawerTitleEl.innerHTML = drawerTab === 'catalog'
+          ? 'Cria o teu <em>buquê.</em>'
+          : 'O teu <em>saco.</em>';
+
+        drawerList.innerHTML = '';
+        drawerFooter.innerHTML = '';
+
+        if (drawerTab === 'catalog') {
+          SLIDES.forEach((s, idx) => {
+            const row = document.createElement('div');
+            row.className = 'drawer-item';
+            const info = document.createElement('div');
+            info.className = 'drawer-item-info';
+
+            const img = document.createElement('img');
+            img.className = 'drawer-thumb';
+            img.src = ASSET_URLS[s.key];
+            img.alt = s.giant;
+            img.crossOrigin = 'anonymous';
+
+            const textWrap = document.createElement('div');
+            const name = document.createElement('div');
+            name.className = 'drawer-item-name';
+            name.textContent = s.giant;
+            const meta = document.createElement('div');
+            meta.className = 'drawer-item-meta';
+            meta.textContent = `${s.comp} · €${s.price}`;
+            textWrap.append(name, meta);
+            info.append(img, textWrap);
+
+            const addBtn = document.createElement('button');
+            addBtn.type = 'button';
+            addBtn.className = 'drawer-action-btn';
+            addBtn.textContent = 'Adicionar';
+            addBtn.addEventListener('click', () => {
+              bag.set(s.key, (bag.get(s.key) || 0) + 1);
+              syncBagCountUI();
+              addBtn.textContent = 'Adicionado';
+              setTimeout(() => { addBtn.textContent = 'Adicionar'; }, 900);
+              goToSlide(idx, idx > currentSlide ? 1 : -1, true);
+            });
+
+            row.append(info, addBtn);
+            drawerList.appendChild(row);
+          });
+
+          const note = document.createElement('p');
+          note.className = 'drawer-note';
+          note.textContent = 'Todos os buquês são tecidos à mão em fio de algodão macio, com embrulho em feltro e laço coordenado.';
+          drawerFooter.appendChild(note);
+        } else {
+          if (bag.size === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'drawer-empty';
+            empty.textContent = 'O teu saco ainda está vazio. Escolhe um buquê feito para durar.';
+            drawerList.appendChild(empty);
+          } else {
+            bag.forEach((qty, key) => {
+              const s = SLIDES.find((x) => x.key === key);
+              if (!s) return;
+              const row = document.createElement('div');
+              row.className = 'drawer-item';
+
+              const info = document.createElement('div');
+              info.className = 'drawer-item-info';
+              const img = document.createElement('img');
+              img.className = 'drawer-thumb';
+              img.src = ASSET_URLS[s.key];
+              img.alt = s.giant;
+              img.crossOrigin = 'anonymous';
+
+              const textWrap = document.createElement('div');
+              const name = document.createElement('div');
+              name.className = 'drawer-item-name';
+              name.textContent = `${s.giant} × ${qty}`;
+              const meta = document.createElement('div');
+              meta.className = 'drawer-item-meta';
+              meta.textContent = `€${s.price * qty}`;
+              textWrap.append(name, meta);
+              info.append(img, textWrap);
+
+              const rmBtn = document.createElement('button');
+              rmBtn.type = 'button';
+              rmBtn.className = 'drawer-action-btn';
+              rmBtn.textContent = 'Remover';
+              rmBtn.addEventListener('click', () => {
+                if (qty <= 1) bag.delete(key);
+                else bag.set(key, qty - 1);
+                syncBagCountUI();
+                renderDrawer();
+              });
+
+              row.append(info, rmBtn);
+              drawerList.appendChild(row);
+            });
+
+            const summary = document.createElement('div');
+            summary.className = 'drawer-summary';
+            summary.innerHTML = `<span>Subtotal</span><strong>€${bagTotalPrice()}</strong>`;
+
+            const checkout = document.createElement('button');
+            checkout.type = 'button';
+            checkout.className = 'drawer-primary';
+            checkout.textContent = 'Confirmar pedido';
+            checkout.addEventListener('click', () => {
+              drawerList.innerHTML = '<p class="drawer-empty">Obrigada. O teu pedido de demonstração foi registado com carinho na NessFlowes.</p>';
+              bag.clear();
+              syncBagCountUI();
+              drawerFooter.innerHTML = '';
+            });
+
+            drawerFooter.append(summary, checkout);
+          }
+        }
+      }
+
+      function openDrawer(tab) {
+        drawerTab = tab;
+        drawerOpen = true;
+        drawerBackdrop.classList.add('open');
+        drawerEl.classList.add('open');
+        drawerEl.setAttribute('aria-hidden', 'false');
+        renderDrawer();
+      }
+
+      function closeDrawer() {
+        drawerOpen = false;
+        drawerBackdrop.classList.remove('open');
+        drawerEl.classList.remove('open');
+        drawerEl.setAttribute('aria-hidden', 'true');
+      }
+
+      navBuildEl.addEventListener('click', () => openDrawer('catalog'));
+      navBagEl.addEventListener('click', () => openDrawer('bag'));
+      drawerCloseBtn.addEventListener('click', closeDrawer);
+      drawerBackdrop.addEventListener('click', closeDrawer);
+      tabCatalog.addEventListener('click', () => { drawerTab = 'catalog'; renderDrawer(); });
+      tabBag.addEventListener('click', () => { drawerTab = 'bag'; renderDrawer(); });
+
+      /* ---------------------------------------------------------------
+         17. Bootstrap: Load All 9 Images + Fonts, Pre-warm, Start
+      --------------------------------------------------------------- */
+      async function init() {
+        applySlideText(0);
+
+        const fontPromise = document.fonts && document.fonts.ready
+          ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 4000))])
+          : Promise.resolve();
+
+        const imgPromises = Object.entries(ASSET_URLS).map(([k, url]) => loadImageTex(k, url));
+        await Promise.all([fontPromise, ...imgPromises]);
+
+        // Render giant flower names once into WebGL2 textures
+        for (let i = 0; i < SLIDES.length; i++) {
+          wordTextures[i] = buildWordTexture(SLIDES[i].giant);
+        }
+
+        updateSize();
+        prewarmShaders();
+        ready = true;
+        lastFrameNow = performance.now();
+        requestAnimationFrame(tick);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
